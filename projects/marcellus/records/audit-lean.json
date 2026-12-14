@@ -1,0 +1,3107 @@
+{
+  "schema": 1,
+  "evidence": "audit-lean",
+  "definition": "1fe9385f44bde231bcd7ce7ca626abc0507a26b940bc2e5ca773b857770c5c48",
+  "inputs": {
+    "merci:lean/Merci/Correspondence/Audit.lean": "86a4c2645b4442e800710939aed94127b184e50d9fee6b25e54437c94c1bc921",
+    "merci:lean/Merci/Correspondence/Sound.lean": "9be36c7d1c57056183cffa160636a0f35777452439df0b13b88817b0a12054d3"
+  },
+  "tools": {
+    "lean": "Lean (version 4.31.0, arm64-apple-darwin24.6.0, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)",
+    "lean-library": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package Cli": "92564e5770e4d09f2d86dfbf8ada1e9c715b384c",
+    "lean-package LeanSearchClient": "c5d5b8fe6e5158def25cd28eb94e4141ad97c843",
+    "lean-package Qq": "f46324995fca5f0483b742e4eb4daec7f4ee50d2",
+    "lean-package aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package aesop": "e3cb2f741431ce31bf73549fb52316a57368b06f",
+    "lean-package batteries": "fa08db58b30eb033edcdab331bba000827f9f785",
+    "lean-package importGraph": "5c7542ed018c78194f1e2b903eaf6a792b74c03d",
+    "lean-package mathlib": "fabf563a7c95a166b8d7b6efca11c8b4dc9d911f",
+    "lean-package plausible": "63045536fe95024e6c18fc7b48e03f506701c5bc",
+    "lean-package proofwidgets": "24b0d9dc081c5423f8eec7e866c441e5184f29d9"
+  },
+  "outcome": {
+    "verdict": "pass",
+    "theorems": {
+      "Merci.Correspondence.audit_iff": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "graph": [
+    {
+      "name": "Merci.Correspondence.Atom",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom._sizeOf_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.rec"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom._sizeOf_inst",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom._sizeOf_1"
+      ],
+      "reaches": [
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.casesOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.ctorElim",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorElimType",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.ctorElimType",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.ctorIdx",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.noConfusionType"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.noConfusionType",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.rec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.recOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference.elim",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorElim",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference.inj",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.reference.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference.injEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.reference.inj"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.noConfusion",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.reference.sizeOf_spec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom._sizeOf_inst",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value.elim",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorElim",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value.inj",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.Atom.value.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value.injEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.Atom.value.inj"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.noConfusion",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Atom.value.sizeOf_spec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom._sizeOf_inst",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration._sizeOf_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Atom._sizeOf_inst",
+        "Merci.Correspondence.Declaration.rec"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration._sizeOf_inst",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration._sizeOf_1"
+      ],
+      "reaches": [
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.atoms",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.casesOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.rec"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.ctorIdx",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk._flat_ctor",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk.inj",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk.injEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.mk.inj"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.mk.sizeOf_spec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Atom._sizeOf_inst",
+        "Merci.Correspondence.Declaration._sizeOf_inst",
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.name",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.casesOn",
+        "Merci.Correspondence.Declaration.noConfusionType"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.noConfusionType",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.casesOn"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.rec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Declaration.recOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.rec"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename._sizeOf_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.rec"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename._sizeOf_inst",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename._sizeOf_1"
+      ],
+      "reaches": [
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.casesOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.rec"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.ctorIdx",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk._flat_ctor",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk.inj",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk.injEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.mk.inj"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.mk.sizeOf_spec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename._sizeOf_inst",
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.SizeOf"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.noConfusion",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.casesOn",
+        "Merci.Correspondence.Rename.noConfusionType"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.noConfusionType",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.casesOn"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.rec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.recOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.rec"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.source",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Rename.target",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.casesOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Renaming.mk",
+        "Merci.Correspondence.Renaming.rec"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.injective",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.maps",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.mk",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.mk._flat_ctor",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Renaming.mk"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.rec",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Renaming.mk"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.recOn",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Renaming.mk",
+        "Merci.Correspondence.Renaming.rec"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.renames",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.surjective",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.Renaming.uncaptured",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.audit",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.audit.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.audit",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_complete",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.audit",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.corresponds_complete",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.find_of_mem",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.lookup_of_mem",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.zip_map_corresponds",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.names_nonempty",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_names",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.perm_of_nodup_subset",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "Merci.Correspondence.Renaming.injective",
+        "Merci.Correspondence.Renaming.maps",
+        "Merci.Correspondence.Renaming.renames",
+        "Merci.Correspondence.Renaming.surjective",
+        "Merci.Correspondence.Renaming.uncaptured",
+        "Merci.Correspondence.audit_complete._simp_1_3",
+        "Merci.Correspondence.audit_complete._simp_1_4",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.BEq",
+        "Batteries.Data.List.Perm",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas",
+        "Init.Data.List.Perm",
+        "Init.Data.Nat.Basic",
+        "Init.Data.Option.Basic",
+        "Init.Data.Ord.Basic",
+        "Init.Data.Order.Ord",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_complete._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_complete._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_iff",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.audit",
+        "Merci.Correspondence.audit_complete",
+        "Merci.Correspondence.audit_sound",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.audit_iff.match_1_1",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.source_formed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.target_formed"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_iff.match_1_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Rename.source"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_sound",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Renaming",
+        "Merci.Correspondence.audit",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.find_eq_some",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.lookup_of_mem",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.zip_corresponds",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.perm_of_nodup_subset",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "Merci.Correspondence.Renaming.mk",
+        "Merci.Correspondence.audit_sound._simp_1_4",
+        "Merci.Correspondence.audit_sound._simp_1_8",
+        "Merci.Correspondence.audit_sound.match_1_6",
+        "Merci.Correspondence.bodiesCorrespond.match_3",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.bodies",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.entries",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.lengths",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.map_length",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.sources",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.targets",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.bodiesCorrespond.match_3.splitter"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.Bool",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas",
+        "Init.Data.List.Perm",
+        "Init.Data.Nat.Basic",
+        "Init.Data.Option.Basic",
+        "Init.Data.Order.Lemmas",
+        "Init.GrindInstances.Ring.Nat"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_sound._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_sound._simp_1_8",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.audit_sound.match_1_6",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.bodiesCorrespond",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.bodiesCorrespond.match_1",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.bodiesCorrespond.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.bodiesCorrespond.match_1",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.bodiesCorrespond.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.bodiesCorrespond.match_3",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds._sparseCasesOn_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds._sparseCasesOn_1.else_eq",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds._sparseCasesOn_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds._sparseCasesOn_2",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds._sparseCasesOn_2.else_eq",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds._sparseCasesOn_2"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds.eq_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds.eq_3",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds.match_1",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.eq_3"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds._sparseCasesOn_1",
+        "Merci.Correspondence.corresponds._sparseCasesOn_2"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds_complete",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.BEq",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic",
+        "Init.Data.Ord.Basic",
+        "Init.Data.Ord.String",
+        "Init.Data.Order.Ord"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds_sound",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds_sound._simp_1_10",
+        "Merci.Correspondence.corresponds_sound._simp_1_8",
+        "Merci.Correspondence.Atom.reference.injEq"
+      ],
+      "reaches": [
+        "Init.ByCases",
+        "Init.Core",
+        "Init.Prelude",
+        "Init.PropLemmas",
+        "Init.SimpLemmas",
+        "Init.Data.Bool",
+        "Init.Data.List.Basic",
+        "Init.Data.Option.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds_sound._simp_1_10",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.corresponds_sound._simp_1_8",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.denote",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.denote.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.lookup"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.find",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.find_cons",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.BEq",
+        "Init.Data.List.Basic",
+        "Init.Data.Ord.Basic",
+        "Init.Data.Ord.String",
+        "Init.Data.Order.Ord"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.find_eq_some",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Find"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.find_of_mem",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.find",
+        "Merci.Correspondence.find_cons",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Declaration.name",
+        "Merci.Correspondence.find_of_mem._simp_1_2",
+        "Merci.Correspondence.find_of_mem._simp_1_3",
+        "Merci.Correspondence.find_of_mem._simp_1_4",
+        "Merci.Correspondence.find_of_mem._simp_1_5"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.find_of_mem._simp_1_2",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Pairwise"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.find_of_mem._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.find_of_mem._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.PropLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.find_of_mem._simp_1_5",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.instDecidableEqAtom.decEq"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_1",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_2",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_3",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_4",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_5",
+        "Merci.Correspondence.instDecidableEqAtom.decEq._proof_6",
+        "Merci.Correspondence.instDecidableEqAtom.decEq.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_2",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.Atom.value.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_3",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_4",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_5",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq._proof_6",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.reference.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqAtom.decEq.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.instDecidableEqDeclaration.decEq"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration.decEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.instDecidableEqAtom",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_1",
+        "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_2",
+        "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_3",
+        "Merci.Correspondence.instDecidableEqDeclaration.decEq.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_2",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration.decEq._proof_3",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.mk",
+        "Merci.Correspondence.Declaration.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqDeclaration.decEq.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.casesOn",
+        "Merci.Correspondence.Declaration.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.instDecidableEqRename.decEq"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename.decEq",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.instDecidableEqRename.decEq._proof_1",
+        "Merci.Correspondence.instDecidableEqRename.decEq._proof_2",
+        "Merci.Correspondence.instDecidableEqRename.decEq._proof_3",
+        "Merci.Correspondence.instDecidableEqRename.decEq.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename.decEq._proof_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename.decEq._proof_2",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename.decEq._proof_3",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.mk",
+        "Merci.Correspondence.Rename.mk.noConfusion"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instDecidableEqRename.decEq.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.casesOn",
+        "Merci.Correspondence.Rename.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprAtom",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.instReprAtom.repr"
+      ],
+      "reaches": [
+        "Init.Data.Repr"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprAtom.repr",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.instReprAtom.repr.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Repr",
+        "Init.Data.Format.Basic",
+        "Init.Data.Int.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprAtom.repr.match_1",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprDeclaration",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.instReprDeclaration.repr"
+      ],
+      "reaches": [
+        "Init.Data.Repr"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprDeclaration.repr",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.instReprAtom",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Repr",
+        "Init.Data.Format.Basic",
+        "Init.Data.Int.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprRename",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.instReprRename.repr"
+      ],
+      "reaches": [
+        "Init.Data.Repr"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.instReprRename.repr",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Repr",
+        "Init.Data.Format.Basic",
+        "Init.Data.Int.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_cons",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.BEq",
+        "Init.Data.List.Basic",
+        "Init.Data.Ord.Basic",
+        "Init.Data.Ord.String",
+        "Init.Data.Order.Ord"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_eq_some",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.lookup_cons",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "Merci.Correspondence.lookup_eq_some.match_1_2"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ]
+    },
+    {
+      "name": "Merci.Correspondence.lookup_eq_some.match_1_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_of_mem",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.lookup",
+        "Merci.Correspondence.lookup_cons",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "Merci.Correspondence.lookup_of_mem._simp_1_1",
+        "Merci.Correspondence.lookup_of_mem._simp_1_2",
+        "Merci.Correspondence.lookup_of_mem._simp_1_3",
+        "Merci.Correspondence.lookup_of_mem._simp_1_4"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_of_mem._simp_1_1",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Pairwise"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_of_mem._simp_1_2",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_of_mem._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.PropLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.lookup_of_mem._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.names",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.names.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.renameAtom",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.instReprAtom.repr.match_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.renameAtom.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.renameAtom.eq_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.wellFormed",
+      "module": "Merci.Correspondence.Audit",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.wellFormed.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.zip_corresponds._f",
+        "Merci.Correspondence.zip_corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds._f",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.corresponds_sound",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.zip_corresponds.match_1",
+        "Merci.Correspondence.zip_corresponds.match_1_1",
+        "Merci.Correspondence.zip_corresponds.match_1_3",
+        "Merci.Correspondence.zip_corresponds.match_1_5"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas",
+        "Init.Data.Nat.Basic",
+        "Init.Data.Nat.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds.match_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds.match_1_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.zip_corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds.match_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_corresponds.match_1_5",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.denote",
+        "Merci.Correspondence.renameAtom",
+        "Merci.Correspondence.Atom.reference"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Correspondence.zip_map_corresponds",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.corresponds",
+        "Merci.Correspondence.zip_corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.bodies",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.casesOn",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.rec"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.entries",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.names",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.lengths",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.map_length",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk._flat_ctor",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.rec",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.recOn",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.rec"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.source_formed",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.sources",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.target_formed",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.targets",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.target"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.Rename",
+        "Merci.Correspondence.audit",
+        "Merci.Correspondence.bodiesCorrespond",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted",
+        "Merci.Correspondence.Rename.source",
+        "Merci.Correspondence.Rename.target",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.Accepted.mk",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted._simp_1_2",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted._simp_1_3"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.Nat.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted._simp_1_2",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.accepted._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.bodiesCorrespond.match_3.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.bodiesCorrespond.match_3.eq_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.bodiesCorrespond.match_3.splitter",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.bodiesCorrespond.match_3"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.eq_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.eq_3",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.corresponds._sparseCasesOn_1",
+        "Merci.Correspondence.corresponds._sparseCasesOn_2",
+        "Merci.Correspondence.corresponds.match_1",
+        "Merci.Correspondence.corresponds._sparseCasesOn_1.else_eq",
+        "Merci.Correspondence.corresponds._sparseCasesOn_2.else_eq",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_3",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_5"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.casesOn",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.Atom.reference.noConfusion",
+        "Merci.Correspondence.Atom.value.noConfusion",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_3",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_5"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_3",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.corresponds.match_1.splitter._sparseCasesOn_5",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.ctorIdx",
+        "Merci.Correspondence.Atom.rec",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.Nat.Bitwise.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._f"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._f",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_3",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_4",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_5",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_6",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_7",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map.match_1_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Pairwise"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_5",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.PropLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_6",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map._simp_1_7",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.inj_of_nodup_map.match_1_1",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.instReprAtom.repr.match_1.eq_1",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.instReprAtom.repr.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.instReprAtom.repr.match_1.eq_2",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.instReprAtom.repr.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.instReprAtom.repr.match_1.splitter",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Atom.reference",
+        "Merci.Correspondence.Atom.value",
+        "Merci.Correspondence.instReprAtom.repr.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.names_nonempty",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.names_nonempty._simp_1_2"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.names_nonempty._simp_1_2",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._f"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._f",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_3",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_4",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_5",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_6",
+        "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj.match_1_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas",
+        "Init.Data.List.Pairwise"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_3",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Pairwise"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_4",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.List.Basic",
+        "Init.Data.List.Lemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_5",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.PropLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj._simp_1_6",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_map_of_inj.match_1_1",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Prelude",
+        "Init.Data.List.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.nodup_names",
+      "module": "Merci.Correspondence.Sound",
+      "uses": [
+        "Merci.Correspondence.Atom",
+        "Merci.Correspondence.Declaration",
+        "Merci.Correspondence.names",
+        "Merci.Correspondence.wellFormed",
+        "Merci.Correspondence.Declaration.atoms",
+        "Merci.Correspondence.Declaration.name"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Init.Data.List.Basic",
+        "Init.Data.String.Defs"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "_private.Merci.Correspondence.Sound.0.Merci.Correspondence.perm_of_nodup_subset",
+      "module": "Merci.Correspondence.Sound",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Batteries.Data.List.Perm",
+        "Init.Data.List.Basic"
+      ],
+      "mentioned": true
+    }
+  ]
+}

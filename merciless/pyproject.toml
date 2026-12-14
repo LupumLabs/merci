@@ -1,0 +1,30 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "merciless"
+dynamic = ["version"]
+description = "Lean claim dependency-cone, unused-declaration, and sorry-blocker auditor for MerCI projects"
+readme = "README.md"
+requires-python = ">=3.8"
+license = "AGPL-3.0-only"
+keywords = ["formal-methods", "verification", "lean", "proof-graphs", "merci"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Homepage = "https://lupum.io"
+Repository = "https://github.com/LupumLabs/merci"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "Cargo.toml"
+locked = true
+strip = true

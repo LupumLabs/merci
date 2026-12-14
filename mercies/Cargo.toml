@@ -1,0 +1,34 @@
+[package]
+name = "mercies"
+version = "0.2.1"
+build = false
+edition = "2024"
+rust-version = "1.98"
+description = "Static Lean 4 Lake workspace loader and direct-import boundary policy checker"
+license.workspace = true
+repository = "https://github.com/LupumLabs/merci"
+homepage = "https://lupum.io"
+readme = "README.md"
+keywords = ["formal-methods", "verification", "lean"]
+categories = ["development-tools"]
+include = ["/Cargo.toml", "/README.md", "/LICENSE", "/src"]
+
+# Rustdoc skips the binary so `mercies` does not collide with the library docs.
+[[bin]]
+name = "mercies"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+serde_json = "1"
+# Lakefiles and boundary policies are TOML, read as tables.
+toml = { version = "1.1.4", default-features = false, features = ["std", "serde", "parse"] }
+# A stand-in is bound to the SHA-256 of the lakefile.lean it replaces.
+sha2 = "0.10"
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

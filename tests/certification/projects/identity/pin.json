@@ -1,0 +1,8 @@
+{
+  "project": "identity",
+  "origin": "https://example.invalid/identity",
+  "revision": "e60ba81f7b8bd70537e48c12c64944199e48fb1c",
+  "files": {
+    "src/lib.rs": "251d837ef12e34e560e34356dc473aa476f69523aab1449a41bbc8c4230c5baf"
+  }
+}

@@ -1,0 +1,24 @@
+# Declarative verification suites for MerCI itself.
+#
+# Run with:
+#   cargo run --locked --bin merci -- verify run hygiene
+#   cargo run --locked --bin merci -- verify run default
+
+[hygiene]
+forbid_unsafe = true
+forbid_build_scripts = true
+forbid_manifest_redirections = true
+scan_doctests = true
+forbid_path_attrs = true
+forbid_scripts = true
+forbid_rq_refs = true
+
+[suite.hygiene]
+hygiene = true
+
+[suite.default]
+hygiene = true
+cargo_fmt = true
+cargo_clippy = true
+cargo_doc = true
+cargo_test = true

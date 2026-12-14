@@ -1,0 +1,34 @@
+[toolchain]
+# Pinned aarch64-apple-darwin Charon/Aeneas + nightly Rust compiler/driver bundle.
+charon_version = "0.1.232"
+rust_toolchain = "nightly-2026-06-01"
+aeneas_version = "aeneas daa85d7e"
+charon_sha256 = "01fcfbd1992682f9630481f1197f347c9807dc0793002b6a6506754962ff4803"
+charon_driver_sha256 = "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c"
+aeneas_sha256 = "7aeaec510f3a5406c75e42433184e14b1c9932332fd93ab58e6263132be5970f"
+aeneas_zstd_sha256 = "e2847c4613b386683c234913ae3b7b04299254096caf7616e3b3cd9bb97a39ab"
+aeneas_gmp_sha256 = "1bb9184824b82f40bd50279634290d6cbdf9c1a371c045c7b10815e7955cd696"
+rustc_sha256 = "04088540fd121c2e83ba99d00050127bc6087f9bbe3776934982b69dbd11f677"
+rustc_driver_file = "librustc_driver-cddc585b497d1e17.dylib"
+rustc_driver_sha256 = "8c1a33c3195c77d750bcf74b8fa674db876eb0628527b69c88c65a13db704b83"
+rust_sysroot_rlibs_sha256 = "c534c560b1046a0a15b61a71f8949916034f7af27996c65ee98d6b014c8a7413"
+
+[capture.completion]
+mode = "direct"
+source = "proofs/adapter.rs"
+crate_name = "merci"
+edition = "2024"
+start_from = [
+    "crate::audit::correspondence::traversal::declarations",
+    "crate::audit::correspondence::traversal::mappings",
+    "crate::audit::correspondence::traversal::compare",
+    "crate::audit::correspondence::link::local_cost",
+    "crate::audit::correspondence::link::provider",
+    "crate::audit::correspondence::link::completion::minimum",
+    "crate::audit::correspondence::link::completion::fits",
+]
+namespace = "MerciCapture"
+subdir = "Completion"
+lean_file = "Kernel.lean"
+verify_profiles = true
+strip_trailing_blanks = true

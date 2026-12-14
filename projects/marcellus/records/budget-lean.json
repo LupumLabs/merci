@@ -1,0 +1,189 @@
+{
+  "schema": 1,
+  "evidence": "budget-lean",
+  "definition": "af0436ddab926c4f16ae99c5722652fbe3e33117b85efb68729ed9c87e00d7e9",
+  "inputs": {
+    "merci:lean/Merci/Marcellus/Budget/Funs.lean": "3d070d625003cd3461dd00a121665b1f9370a332650678959ca7ead745a7c9c8",
+    "merci:lean/Merci/Marcellus/Budget/Proofs.lean": "1a8ed68d42cf9218fd4b5eecccb7090a498deb90bebd5f2899220713b2ed1983",
+    "merci:lean/Merci/Marcellus/Budget/Types.lean": "80a7cae8b9cf9a3fa06fa882b2acc0a6c206028d885291b7992aecf293ef2029"
+  },
+  "tools": {
+    "lean": "Lean (version 4.31.0, arm64-apple-darwin24.6.0, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)",
+    "lean-library": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package Cli": "92564e5770e4d09f2d86dfbf8ada1e9c715b384c",
+    "lean-package LeanSearchClient": "c5d5b8fe6e5158def25cd28eb94e4141ad97c843",
+    "lean-package Qq": "f46324995fca5f0483b742e4eb4daec7f4ee50d2",
+    "lean-package aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package aesop": "e3cb2f741431ce31bf73549fb52316a57368b06f",
+    "lean-package batteries": "fa08db58b30eb033edcdab331bba000827f9f785",
+    "lean-package importGraph": "5c7542ed018c78194f1e2b903eaf6a792b74c03d",
+    "lean-package mathlib": "fabf563a7c95a166b8d7b6efca11c8b4dc9d911f",
+    "lean-package plausible": "63045536fe95024e6c18fc7b48e03f506701c5bc",
+    "lean-package proofwidgets": "24b0d9dc081c5423f8eec7e866c441e5184f29d9"
+  },
+  "outcome": {
+    "verdict": "pass",
+    "theorems": {
+      "Merci.Marcellus.Budget.add_bounded_transactional": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "graph": [
+    {
+      "name": "Merci.Marcellus.Budget.add_bounded_transactional",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "uses": [
+        "marcellus_audit.correspondence.budget.add_bounded",
+        "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_3",
+        "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_4",
+        "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_5",
+        "Merci.Marcellus.Budget.add_bounded_transactional._simp_1_2",
+        "marcellus_audit.correspondence.budget.add_bounded.match_1"
+      ],
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.SimpLemmas",
+        "Aeneas.Std.Primitives",
+        "Init.Data.Bool",
+        "Aeneas.Std.Scalar.Core",
+        "Init.Data.BitVec.BasicAux",
+        "Init.Data.Nat.Lemmas",
+        "Mathlib.Algebra.Group.Defs",
+        "Mathlib.Logic.IsEmpty.Defs",
+        "Aeneas.Std.Scalar.CheckedOps.Add",
+        "Mathlib.Algebra.Group.Nat.Defs"
+      ]
+    },
+    {
+      "name": "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_3",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.Cast",
+        "Init.Omega.Coeffs",
+        "Init.Omega.Constraint",
+        "Init.Omega.Int",
+        "Init.Omega.LinearCombo",
+        "Aeneas.Std.Scalar.Core",
+        "Init.Data.Int.Basic",
+        "Init.Data.Int.Lemmas",
+        "Init.Data.Int.Order",
+        "Init.Data.Nat.Basic",
+        "Mathlib.Algebra.Group.Defs",
+        "Mathlib.Algebra.Group.Nat.Defs"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_4",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.Cast",
+        "Init.Omega.Coeffs",
+        "Init.Omega.Constraint",
+        "Init.Omega.Int",
+        "Init.Omega.LinearCombo",
+        "Aeneas.Std.Scalar.Core",
+        "Init.Data.Int.Basic",
+        "Init.Data.Int.Lemmas",
+        "Init.Data.Int.Order"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Marcellus.Budget.add_bounded_transactional._proof_1_5",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.Cast",
+        "Init.Omega.Coeffs",
+        "Init.Omega.Constraint",
+        "Init.Omega.Int",
+        "Init.Omega.LinearCombo",
+        "Aeneas.Std.Scalar.Core",
+        "Init.Data.Int.Basic",
+        "Init.Data.Int.Lemmas",
+        "Init.Data.Int.Order",
+        "Init.Data.Nat.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "Merci.Marcellus.Budget.add_bounded_transactional._simp_1_2",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "reaches": [
+        "Init.Core",
+        "Init.Prelude",
+        "Init.Data.Nat.Basic"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Marcellus.Budget.Proofs.0.marcellus_audit.correspondence.budget.add_bounded.match_1.eq_1",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "uses": [
+        "marcellus_audit.correspondence.budget.add_bounded.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Scalar.Core"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Marcellus.Budget.Proofs.0.marcellus_audit.correspondence.budget.add_bounded.match_1.eq_2",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "uses": [
+        "marcellus_audit.correspondence.budget.add_bounded.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Scalar.Core"
+      ],
+      "derived": true
+    },
+    {
+      "name": "_private.Merci.Marcellus.Budget.Proofs.0.marcellus_audit.correspondence.budget.add_bounded.match_1.splitter",
+      "module": "Merci.Marcellus.Budget.Proofs",
+      "uses": [
+        "marcellus_audit.correspondence.budget.add_bounded.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Scalar.Core"
+      ],
+      "derived": true
+    },
+    {
+      "name": "marcellus_audit.correspondence.budget.add_bounded",
+      "module": "Merci.Marcellus.Budget.Funs",
+      "uses": [
+        "marcellus_audit.correspondence.budget.add_bounded.match_1"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Primitives",
+        "Aeneas.Std.Scalar.Core",
+        "Aeneas.Std.Scalar.CheckedOps.Add"
+      ],
+      "mentioned": true
+    },
+    {
+      "name": "marcellus_audit.correspondence.budget.add_bounded.match_1",
+      "module": "Merci.Marcellus.Budget.Funs",
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Scalar.Core"
+      ],
+      "derived": true
+    }
+  ]
+}

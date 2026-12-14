@@ -1,0 +1,262 @@
+# Marcellus, Merci's first consumer. The pin is in pin.json; records/ holds
+# one checker result per evidence. `merci check marcellus` reruns them.
+
+[project]
+id = "marcellus"
+name = "marcellus"
+summary = "Fail-closed source-capability inventories and language-independent record audits."
+origin = "https://github.com/LupumLabs/marcellus"
+# Public: rendered on merci.dev, and browsable read-only in its workspace.
+visibility = "public"
+workspace = "https://marcellus.cloud/p/marcellus"
+# The library's clone beside the repository; the crate is now marcellus-audit.
+checkout = "marcellus-audit"
+
+# Tools. Translation and proof are pinned separately, so a Lean bump stales
+# the proofs without rerunning the translator.
+
+[[configuration]]
+id = "translation"
+aeneas = { commit = "daa85d7e89400fa978be83fedbc7e475a83f0889", sha256 = "7aeaec510f3a5406c75e42433184e14b1c9932332fd93ab58e6263132be5970f" }
+charon = { commit = "340b1af4df92608d0911fc2ba26eef3fd3a30ab4", sha256 = "01fcfbd1992682f9630481f1197f347c9807dc0793002b6a6506754962ff4803", rustc = "nightly-2026-06-01", driver-sha256 = "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c" }
+# Charon extracts for the host target, so the model speaks for 64-bit builds.
+pointer-width = 64
+
+[[configuration]]
+id = "lean"
+lean = "4.31.0"
+lean-library = "daa85d7e89400fa978be83fedbc7e475a83f0889"
+
+[[configuration]]
+id = "kani-64"
+kani = "0.62.0"
+pointer-width = 64
+
+# Software: what the code is and what it uses.
+
+[[component]]
+id = "crate"
+kind = "crate"
+item = "marcellus_audit"
+file = "Cargo.toml"
+uses = ["frontend", "correspondence", "reconcile"]
+
+[[component]]
+id = "frontend"
+kind = "module"
+item = "marcellus_audit"
+file = "src/lib.rs"
+anchor = "pub fn load_module_tree"
+uses = ["syn", "proc-macro2"]
+
+[[component]]
+id = "correspondence"
+kind = "module"
+item = "marcellus_audit::correspondence"
+file = "src/correspondence.rs"
+uses = ["audit"]
+
+[[component]]
+id = "audit"
+kind = "function"
+item = "marcellus_audit::correspondence::audit"
+file = "src/correspondence.rs"
+anchor = "pub fn audit<'a>("
+uses = ["add-bounded"]
+# Its resource ceilings refuse exactly when a checked sum would exceed them.
+relies = ["BUDGET-TRANSACTIONAL"]
+
+[[component]]
+id = "add-bounded"
+kind = "function"
+item = "marcellus_audit::correspondence::budget::add_bounded"
+file = "src/correspondence/budget.rs"
+anchor = "pub const fn add_bounded("
+
+[[component]]
+id = "reconcile"
+kind = "module"
+item = "marcellus_audit::reconcile"
+file = "src/reconcile.rs"
+uses = ["serde-json"]
+
+[[component]]
+id = "syn"
+kind = "external"
+item = "syn"
+file = "Cargo.lock"
+
+[[component]]
+id = "proc-macro2"
+kind = "external"
+item = "proc_macro2"
+file = "Cargo.lock"
+
+[[component]]
+id = "serde-json"
+kind = "external"
+item = "serde_json"
+file = "Cargo.lock"
+
+# Models: Lean definitions generated from the pinned source.
+
+[[model]]
+id = "add-bounded-model"
+declaration = "marcellus_audit.correspondence.budget.add_bounded"
+module = "Merci.Marcellus.Budget.Funs"
+
+[[model]]
+id = "audit-model"
+declaration = "marcellus_audit.correspondence.audit"
+module = "Merci.Marcellus.Correspondence.Funs"
+
+# Written by hand from the algorithm, so no translation links it to the code.
+[[model]]
+id = "audit-algorithm"
+declaration = "Merci.Correspondence.audit"
+module = "Merci.Correspondence.Audit"
+
+# Assumptions: what no checker here discharges.
+
+[[assumption]]
+id = "binary"
+kind = "platform"
+statement = "rustc and LLVM preserve the checked semantics in the compiled binary."
+
+[[assumption]]
+id = "kani-sound"
+kind = "checker"
+statement = "Kani 0.62.0 and CBMC decide the harness assertions soundly for the compiled MIR."
+
+[[assumption]]
+id = "kani-harness"
+kind = "coverage"
+statement = "The harness takes every usize triple and compares against u128 arithmetic, which is exact for a sum of two usize values."
+
+[[assumption]]
+id = "translation"
+kind = "translation"
+statement = "Charon 340b1af4 and Aeneas daa85d7e preserve the Rust semantics the theorem depends on."
+
+[[assumption]]
+id = "checked-add"
+kind = "library"
+statement = "The Aeneas model of usize::checked_add returns the sum exactly when it is at most usize::MAX, as core does."
+
+[[assumption]]
+id = "lean-kernel"
+kind = "checker"
+statement = "The Lean 4.31.0 kernel is sound, given propext, Classical.choice, and Quot.sound."
+
+# Evidence: checker runs, each reproducible from the pin.
+
+[[evidence]]
+id = "budget-kani"
+summary = "Kani checks add_bounded against exact arithmetic for every input on 64-bit targets."
+configuration = "kani-64"
+checker = "kani"
+file = "src/correspondence/budget.rs"
+harness = "budget_is_total_and_transactional"
+assumes = ["kani-sound", "kani-harness"]
+
+[[evidence]]
+id = "budget-translation"
+summary = "Charon and Aeneas regenerate the Lean model of add_bounded from the pinned file."
+configuration = "translation"
+checker = "translation"
+crate = "marcellus_audit"
+edition = "2024"
+files = ["src/correspondence/budget.rs"]
+start = ["crate::correspondence::budget::add_bounded"]
+module = "Merci.Marcellus.Budget"
+
+[[evidence]]
+id = "budget-lean"
+summary = "Lean checks that the generated add_bounded is total and transactional at every pointer width."
+configuration = "lean"
+checker = "lean"
+modules = ["Merci.Marcellus.Budget.Types", "Merci.Marcellus.Budget.Funs", "Merci.Marcellus.Budget.Proofs"]
+theorems = ["Merci.Marcellus.Budget.add_bounded_transactional"]
+assumes = ["lean-kernel"]
+
+[[evidence]]
+id = "audit-translation"
+summary = "Charon and Aeneas attempt the Lean model of audit from the pinned files."
+configuration = "translation"
+checker = "translation"
+crate = "marcellus_audit"
+edition = "2024"
+files = ["src/correspondence.rs", "src/correspondence/budget.rs"]
+start = ["crate::correspondence::audit"]
+module = "Merci.Marcellus.Correspondence"
+
+[[evidence]]
+id = "audit-lean"
+summary = "Lean checks that the hand-written audit accepts exactly the renamings."
+configuration = "lean"
+checker = "lean"
+modules = ["Merci.Correspondence.Audit", "Merci.Correspondence.Sound"]
+theorems = ["Merci.Correspondence.audit_iff"]
+assumes = ["lean-kernel"]
+
+[[correspondence]]
+id = "budget-generated"
+component = "add-bounded"
+model = "add-bounded-model"
+method = "generated"
+evidence = "budget-translation"
+assumes = ["translation", "checked-add"]
+
+[[correspondence]]
+id = "audit-generated"
+component = "audit"
+model = "audit-model"
+method = "generated"
+evidence = "audit-translation"
+assumes = ["translation"]
+
+[[correspondence]]
+id = "audit-algorithm"
+component = "audit"
+model = "audit-algorithm"
+method = "open"
+obligation = "The Rust audit, under its resource ceilings, refines Merci.Correspondence.audit. Route: a generated model, once Aeneas admits returns inside nested loops."
+
+# Claims.
+
+[[claim]]
+id = "BUDGET-TRANSACTIONAL"
+component = "add-bounded"
+statement = "add_bounded returns total + amount ≤ limit over ℤ; on true total becomes total + amount, on false it is unchanged."
+assumes = ["binary"]
+supports = [
+  { evidence = "budget-kani" },
+  { claim = "BUDGET-MODEL-TRANSACTIONAL", correspondence = "budget-generated" },
+]
+
+[[claim]]
+id = "BUDGET-MODEL-TRANSACTIONAL"
+model = "add-bounded-model"
+statement = "The generated add_bounded never fails and satisfies the BUDGET-TRANSACTIONAL statement at every pointer width."
+supports = [{ evidence = "budget-lean", theorem = "Merci.Marcellus.Budget.add_bounded_transactional" }]
+
+[[claim]]
+id = "AUDIT-SOUND"
+component = "audit"
+statement = "audit accepts ⇒ the map is a bijection of declarations; each candidate body is its source body with local references renamed and external references unchanged and uncaptured."
+assumes = ["binary"]
+supports = [
+  { claim = "AUDIT-MODEL-SOUND", correspondence = "audit-generated" },
+  { claim = "AUDIT-ALGORITHM-EXACT", correspondence = "audit-algorithm" },
+]
+
+[[claim]]
+id = "AUDIT-MODEL-SOUND"
+model = "audit-model"
+statement = "The AUDIT-SOUND statement, for the generated audit."
+
+[[claim]]
+id = "AUDIT-ALGORITHM-EXACT"
+model = "audit-algorithm"
+statement = "Without resource ceilings, audit accepts ⇔ both artifacts are well formed, the map's source names are distinct, and the map is a bijection renaming every body with no external reference captured."
+supports = [{ evidence = "audit-lean", theorem = "Merci.Correspondence.audit_iff" }]

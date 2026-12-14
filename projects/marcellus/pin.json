@@ -1,0 +1,20 @@
+{
+  "project": "marcellus",
+  "origin": "https://github.com/LupumLabs/marcellus",
+  "revision": "34c597f8077c627a81b8b485f74e803fc76bb28d",
+  "files": {
+    ".gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "Cargo.lock": "2accfbb9e8a13e7b5a9f127886b43e41990d6e88228e1c319e8b3fb5b5c5ce31",
+    "Cargo.toml": "0ded89862c6af44e7779882af080f2ea5c2876a79a20ace314478b3efbd3bfbd",
+    "LICENSE-APACHE": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+    "LICENSE-MIT": "955d410f4f0794ab6fdbd627b6e39fb2c964639f8ca756066d9ef7f96fb1d463",
+    "README.md": "dec277715c76bcfac9f377c35f52c5059010a3a6bc1f9e25548113f643fd753a",
+    "src/correspondence.rs": "eb0c02fba0ea533d08a952cedb6c7694ca7d0477fac74bb2a945535ab9b4817b",
+    "src/correspondence/budget.rs": "38fe0f35b044d658349f9e4d365d8bdcd2a6eb2557266938d003cd5fd20292e4",
+    "src/correspondence/tests.rs": "36b09933e66b59800c993587f0506271ea1acde4d8c7fe4a296a678aba31f674",
+    "src/lib.rs": "bd457b08641a871eb6564c8ebb07aebb06ee09f0da4f450e0d547686076ca364",
+    "src/reconcile.rs": "04a54fa37516fae5bd2de801e7cd6758e65e19ef1cd1747440aefdbc69903c12",
+    "src/reconcile/tests.rs": "13b112e706132b458404badb321b5488a9da81672569b174d37e3e7bd470ef44",
+    "verification/README.md": "77663676f9f44164b9ad922a66bf89b3272454bb75485df8162d73f0398bff3e"
+  }
+}

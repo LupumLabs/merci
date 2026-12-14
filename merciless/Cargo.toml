@@ -1,0 +1,29 @@
+[package]
+name = "merciless"
+version = "0.1.0"
+build = false
+edition = "2024"
+rust-version = "1.98"
+description = "Lean claim dependency-cone, unused-declaration, and sorry-blocker auditor for MerCI projects"
+license.workspace = true
+repository = "https://github.com/LupumLabs/merci"
+homepage = "https://lupum.io"
+readme = "README.md"
+keywords = ["formal-methods", "verification", "lean", "proof-graphs"]
+categories = ["development-tools"]
+include = ["/Cargo.toml", "/README.md", "/LICENSE", "/src"]
+
+# Rustdoc skips the binary so `merciless` does not collide with the library docs.
+[[bin]]
+name = "merciless"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+merci = { path = "..", version = "0.2.1" }
+wills.workspace = true
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "evidence": "extract",
+  "definition": "8f9b0ff16b38fb1ddd6c57ef0414e35e11a3a4ef4b16e2a62e7e88a9502e8665",
+  "inputs": {
+    "pin:src/lib.rs": "251d837ef12e34e560e34356dc473aa476f69523aab1449a41bbc8c4230c5baf"
+  },
+  "outputs": {
+    "merci:lean/Merci/Identity/Funs.lean": "8784244c5db4f5d5d55493f4f50fd09cebfa953fd64eb934bfa4b7418fc335f6",
+    "merci:lean/Merci/Identity/Types.lean": "9ff2bac4a4eade35fde4202586da89e43fccbaa7b89e7c319ae3802234db2348"
+  },
+  "tools": {
+    "aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "charon": "340b1af4df92608d0911fc2ba26eef3fd3a30ab4",
+    "charon-driver": "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c",
+    "charon-rustc": "nightly-2026-06-01",
+    "target-pointer-width": "64"
+  },
+  "outcome": {
+    "verdict": "pass"
+  }
+}

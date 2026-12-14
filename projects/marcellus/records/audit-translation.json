@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "evidence": "audit-translation",
+  "definition": "119651411a2c9a7f749e8213d906e477473c5fed99c64706300802839664e548",
+  "inputs": {
+    "pin:src/correspondence.rs": "eb0c02fba0ea533d08a952cedb6c7694ca7d0477fac74bb2a945535ab9b4817b",
+    "pin:src/correspondence/budget.rs": "38fe0f35b044d658349f9e4d365d8bdcd2a6eb2557266938d003cd5fd20292e4"
+  },
+  "tools": {
+    "aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "charon": "340b1af4df92608d0911fc2ba26eef3fd3a30ab4",
+    "charon-driver": "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c",
+    "charon-rustc": "nightly-2026-06-01",
+    "target-pointer-width": "64"
+  },
+  "outcome": {
+    "verdict": "refused",
+    "diagnostic": "Returns inside of nested loops are not supported yet (Source: 'src/correspondence.rs', lines 182:0-253:1)"
+  }
+}

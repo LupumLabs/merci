@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "evidence": "budget-kani",
+  "definition": "c3596e19d9abeeb5e63b2f3c1b96253b74638d5200c52ee393e223fff8a72daf",
+  "inputs": {
+    "pin:src/correspondence/budget.rs": "38fe0f35b044d658349f9e4d365d8bdcd2a6eb2557266938d003cd5fd20292e4"
+  },
+  "tools": {
+    "kani": "kani 0.62.0",
+    "target-pointer-width": "64"
+  },
+  "outcome": {
+    "verdict": "pass",
+    "checks": 24
+  }
+}

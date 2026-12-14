@@ -1,0 +1,66 @@
+[project]
+id = "identity"
+name = "Identity"
+summary = "One implementation claim carried by a generated model."
+origin = "https://example.invalid/identity"
+
+[[configuration]]
+id = "translation"
+aeneas = { commit = "daa85d7e89400fa978be83fedbc7e475a83f0889", sha256 = "7aeaec510f3a5406c75e42433184e14b1c9932332fd93ab58e6263132be5970f" }
+charon = { commit = "340b1af4df92608d0911fc2ba26eef3fd3a30ab4", sha256 = "01fcfbd1992682f9630481f1197f347c9807dc0793002b6a6506754962ff4803", rustc = "nightly-2026-06-01", driver-sha256 = "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c" }
+# Charon extracts for the host target, so the model speaks for 64-bit builds.
+pointer-width = 64
+
+[[configuration]]
+id = "lean"
+lean = "4.31.0"
+lean-library = "daa85d7e89400fa978be83fedbc7e475a83f0889"
+
+[[component]]
+id = "keep"
+kind = "function"
+item = "identity::keep"
+file = "src/lib.rs"
+
+[[model]]
+id = "model"
+declaration = "identity.keep"
+module = "Merci.Identity.Funs"
+
+[[evidence]]
+id = "extract"
+summary = "Regenerate keep."
+configuration = "translation"
+checker = "translation"
+crate = "identity"
+edition = "2024"
+files = ["src/lib.rs"]
+start = ["crate::keep"]
+module = "Merci.Identity"
+
+[[evidence]]
+id = "prove"
+summary = "Check the generated function."
+configuration = "lean"
+checker = "lean"
+modules = ["Merci.Identity.Types", "Merci.Identity.Funs", "Merci.Identity.Proof"]
+theorems = ["Merci.Identity.keeps"]
+
+[[correspondence]]
+id = "generated"
+component = "keep"
+model = "model"
+method = "generated"
+evidence = "extract"
+
+[[claim]]
+id = "KEEP"
+component = "keep"
+statement = "keep returns its Boolean input."
+supports = [{ claim = "MODEL", correspondence = "generated" }]
+
+[[claim]]
+id = "MODEL"
+model = "model"
+statement = "The generated keep returns its Boolean input."
+supports = [{ evidence = "prove", theorem = "Merci.Identity.keeps" }]

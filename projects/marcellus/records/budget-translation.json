@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "evidence": "budget-translation",
+  "definition": "7c9e9de5a4480b4998252061ec7a7df0bc3d3d039595b805813aecda3efecf7c",
+  "inputs": {
+    "pin:src/correspondence/budget.rs": "38fe0f35b044d658349f9e4d365d8bdcd2a6eb2557266938d003cd5fd20292e4"
+  },
+  "outputs": {
+    "merci:lean/Merci/Marcellus/Budget/Funs.lean": "3d070d625003cd3461dd00a121665b1f9370a332650678959ca7ead745a7c9c8",
+    "merci:lean/Merci/Marcellus/Budget/Types.lean": "80a7cae8b9cf9a3fa06fa882b2acc0a6c206028d885291b7992aecf293ef2029"
+  },
+  "tools": {
+    "aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "charon": "340b1af4df92608d0911fc2ba26eef3fd3a30ab4",
+    "charon-driver": "e67ae13134fe4910773fad87282538addcb1bec62161fb32eb75a11beb0c832c",
+    "charon-rustc": "nightly-2026-06-01",
+    "target-pointer-width": "64"
+  },
+  "outcome": {
+    "verdict": "pass"
+  }
+}

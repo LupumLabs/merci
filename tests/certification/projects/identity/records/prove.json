@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "evidence": "prove",
+  "definition": "de591d3326ab4e23fae3ecece455cf6962d96032bdc99954973e2fd18b0411ee",
+  "inputs": {
+    "merci:lean/Merci/Identity/Funs.lean": "8784244c5db4f5d5d55493f4f50fd09cebfa953fd64eb934bfa4b7418fc335f6",
+    "merci:lean/Merci/Identity/Proof.lean": "0f2793175b9d8b41f0b2481f17d54373865079172f1b027cd7d8aa7be6860c12",
+    "merci:lean/Merci/Identity/Types.lean": "9ff2bac4a4eade35fde4202586da89e43fccbaa7b89e7c319ae3802234db2348"
+  },
+  "tools": {
+    "lean": "Lean (version 4.31.0, arm64-apple-darwin24.6.0, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)",
+    "lean-library": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package Cli": "92564e5770e4d09f2d86dfbf8ada1e9c715b384c",
+    "lean-package LeanSearchClient": "c5d5b8fe6e5158def25cd28eb94e4141ad97c843",
+    "lean-package Qq": "f46324995fca5f0483b742e4eb4daec7f4ee50d2",
+    "lean-package aeneas": "daa85d7e89400fa978be83fedbc7e475a83f0889",
+    "lean-package aesop": "e3cb2f741431ce31bf73549fb52316a57368b06f",
+    "lean-package batteries": "fa08db58b30eb033edcdab331bba000827f9f785",
+    "lean-package importGraph": "5c7542ed018c78194f1e2b903eaf6a792b74c03d",
+    "lean-package mathlib": "fabf563a7c95a166b8d7b6efca11c8b4dc9d911f",
+    "lean-package plausible": "63045536fe95024e6c18fc7b48e03f506701c5bc",
+    "lean-package proofwidgets": "24b0d9dc081c5423f8eec7e866c441e5184f29d9"
+  },
+  "outcome": {
+    "verdict": "pass",
+    "theorems": {
+      "Merci.Identity.keeps": []
+    }
+  },
+  "graph": [
+    {
+      "name": "Merci.Identity.keeps",
+      "module": "Merci.Identity.Proof",
+      "uses": [
+        "identity.keep"
+      ],
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Primitives"
+      ]
+    },
+    {
+      "name": "identity.keep",
+      "module": "Merci.Identity.Funs",
+      "reaches": [
+        "Init.Prelude",
+        "Aeneas.Std.Primitives"
+      ],
+      "mentioned": true
+    }
+  ]
+}

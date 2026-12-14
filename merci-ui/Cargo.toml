@@ -1,0 +1,26 @@
+[package]
+name = "merci-ui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "merci.dev: static assurance pages and status documents rendered from pinned Merci projects"
+license.workspace = true
+repository = "https://github.com/LupumLabs/merci"
+readme = "README.md"
+keywords = ["formal-methods", "verification", "lean", "static-site"]
+categories = ["development-tools"]
+# Repository tooling: renders projects under the selected root.
+publish = false
+
+[dependencies]
+merci = { path = ".." }
+serde_json = "1"
+wills.workspace = true
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+wills = { workspace = true, features = ["fixture"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
