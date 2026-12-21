@@ -149,6 +149,215 @@ fn skipped_lean_is_never_a_complete_pass() {
 }
 
 #[test]
+fn skipped_lean_modules_produces_incomplete_receipt_row() {
+    let fixture = Fixture::new(
+        &format!("{SUITE}[suite.default.lean_modules]\nroots=['lean']\nall=true\n"),
+        TEST,
+    );
+    let run = fixture.run(&["--skip-lean"]);
+    assert!(run.status.success(), "{run:?}");
+    let receipt = fixture.receipt();
+    assert_eq!(receipt["result"], "incomplete");
+    assert_eq!(receipt["skip_lean"], true);
+    assert_eq!(
+        receipt["steps"],
+        json!([
+            {"suite":"default","check":"rustc_test:0","outcome":"executed"},
+            {"suite":"default","check":"lean_modules","outcome":"skipped"}
+        ])
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn lean_modules_with_stand_in_elan_produces_passed_receipt() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let manifest = "[suite.default.lean_modules]\nroots=['lean']\nall=true\ntoolchain='leanprover/lean4:v4.31.0'\n";
+    let fixture = Fixture::new(manifest, TEST);
+    fs::create_dir_all(fixture.root.join("lean/Demo")).unwrap();
+    fs::write(fixture.root.join("lean/Demo/Base.lean"), "").unwrap();
+    fs::write(
+        fixture.root.join("lean/Demo/Top.lean"),
+        "import Demo.Base\nimport Init\n",
+    )
+    .unwrap();
+    fixture.git(&["add", "lean"]);
+
+    // Stand-in sysroot with a fake `lean` binary and `Init.olean`.
+    let sysroot = fixture.home.path().join("sysroot");
+    fs::create_dir_all(sysroot.join("bin")).unwrap();
+    fs::create_dir_all(sysroot.join("lib/lean")).unwrap();
+    fs::write(sysroot.join("lib/lean/Init.olean"), b"olean").unwrap();
+    let lean = sysroot.join("bin/lean");
+    fs::write(
+        &lean,
+        r#"#!/bin/sh
+if [ "$1" = "--version" ]; then
+  echo "Lean (version 4.31.0, test, Release)"
+  exit 0
+fi
+for arg; do file=$arg; done
+while [ $# -gt 1 ]; do
+  case $1 in
+    -o) olean=$2; shift ;;
+    -i) ilean=$2; shift ;;
+  esac
+  shift
+done
+: > "$olean"; : > "$ilean"
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&lean, fs::Permissions::from_mode(0o755)).unwrap();
+
+    // Stand-in `elan` that handles `elan run <tc> lean --print-prefix`.
+    let fake_bin = fixture.home.path().join("fake-bin");
+    fs::create_dir_all(&fake_bin).unwrap();
+    let elan = fake_bin.join("elan");
+    fs::write(
+        &elan,
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"leanprover/lean4:v4.31.0\" ] && [ \"$3\" = \"lean\" ] && [ \"$4\" = \"--print-prefix\" ]; then\n  printf '%s\\n' '{}'\n  exit 0\nfi\necho \"unexpected elan args: $*\" >&2\nexit 1\n",
+            sysroot.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&elan, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let path = format!(
+        "{}:{}",
+        fake_bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let mut cmd = Command::new(BIN);
+    cmd.current_dir(fixture.home.path())
+        .env_clear()
+        .env("PATH", path)
+        .env("HOME", fixture.home.path());
+    if let Some(tmpdir) = std::env::var_os("TMPDIR") {
+        cmd.env("TMPDIR", tmpdir);
+    }
+    let run = cmd
+        .args(["verify", "run", "--json", "--repo-root"])
+        .arg(&fixture.root)
+        .args(["--run-id", &"b".repeat(64), "--receipt"])
+        .arg(&fixture.destination)
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{run:?}");
+    let out_json: Value = serde_json::from_slice(&run.stdout).unwrap();
+    let suite_out = &out_json["suites"][0];
+    assert_eq!(suite_out["suite"], "default");
+    assert_eq!(suite_out["lean_built"], true);
+    assert_eq!(suite_out["lean_modules"]["modules"][0]["name"], "Demo.Base");
+    assert_eq!(suite_out["lean_modules"]["modules"][1]["name"], "Demo.Top");
+    assert_eq!(
+        suite_out["lean_modules"]["bundle_sha256"]
+            .as_str()
+            .unwrap()
+            .len(),
+        64
+    );
+    let receipt = fixture.receipt();
+    assert_eq!(receipt["result"], "passed");
+    assert_eq!(
+        receipt["steps"],
+        json!([{"suite":"default","check":"lean_modules","outcome":"executed"}])
+    );
+}
+
+#[test]
+fn verify_plan_cli_reports_default_all_captures_and_json_lean_modules() {
+    let hash = "0".repeat(64);
+    let manifest = r#"
+[suite.default]
+captures_all = true
+
+[suite.formal.lean_modules]
+roots = ["lean"]
+all = true
+theorems = ["Demo.ok"]
+"#;
+    let fixture = Fixture::new(manifest, TEST);
+    fs::create_dir_all(fixture.root.join("lean")).unwrap();
+    fs::write(fixture.root.join("lean/Demo.lean"), "").unwrap();
+    fs::write(
+        fixture.root.join("proofs/capture.toml"),
+        format!(
+            r#"
+[toolchain]
+charon_version = "test"
+rust_toolchain = "test"
+aeneas_version = "test"
+charon_sha256 = "{hash}"
+charon_driver_sha256 = "{hash}"
+aeneas_sha256 = "{hash}"
+aeneas_zstd_sha256 = "{hash}"
+aeneas_gmp_sha256 = "{hash}"
+rustc_sha256 = "{hash}"
+rustc_driver_file = "libdriver.so"
+rustc_driver_sha256 = "{hash}"
+rust_sysroot_rlibs_sha256 = "{hash}"
+
+[capture.alpha]
+source = "src/lib.rs"
+crate_name = "demo"
+edition = "2024"
+start_from = ["crate::test"]
+namespace = "Demo"
+subdir = "Demo"
+"#
+        ),
+    )
+    .unwrap();
+
+    // Default selection without suite names selects `default` and expands `captures_all`.
+    let default_out = Command::new(BIN)
+        .args(["verify", "plan", "--repo-root"])
+        .arg(&fixture.root)
+        .output()
+        .unwrap();
+    assert!(default_out.status.success(), "{default_out:?}");
+    let text = String::from_utf8(default_out.stdout).unwrap();
+    assert!(text.contains("suite default: capture:alpha"), "{text}");
+
+    // `--all --json` emits both suites, including `Lean` external import for theorem probing.
+    let all_json = Command::new(BIN)
+        .args(["verify", "plan", "--all", "--json", "--repo-root"])
+        .arg(&fixture.root)
+        .output()
+        .unwrap();
+    assert!(all_json.status.success(), "{all_json:?}");
+    let doc: Value = serde_json::from_slice(&all_json.stdout).unwrap();
+    assert_eq!(
+        doc,
+        json!({
+            "suites": [
+                {
+                    "name": "default",
+                    "steps": ["capture:alpha"],
+                    "lean_modules": null,
+                },
+                {
+                    "name": "formal",
+                    "steps": ["lean_modules"],
+                    "lean_modules": {
+                        "suite": "formal",
+                        "roots": ["lean"],
+                        "modules": [{"name": "Demo", "root": "lean", "path": "Demo.lean"}],
+                        "excluded": [],
+                        "external_imports": ["Lean"],
+                        "external_roots": ["Lean"],
+                        "theorems": ["Demo.ok"],
+                    },
+                },
+            ]
+        })
+    );
+}
+
+#[test]
 fn untracked_unstaged_and_hidden_edits_withhold_the_receipt() {
     let fixture = Fixture::new(SUITE, TEST);
     let extra = fixture.root.join("extra");
@@ -251,6 +460,20 @@ fn gitlink_with_hidden_child_edit_is_refused() {
     assert!(
         String::from_utf8_lossy(&run.stderr).contains("gitlinks"),
         "{run:?}"
+    );
+    assert!(!fixture.destination.exists());
+}
+
+#[test]
+fn lean_cache_is_refused_with_receipt() {
+    let fixture = Fixture::new(SUITE, TEST);
+    let cache_dir = fixture.home.path().join("lean-cache");
+    let run = fixture.run(&["--lean-cache", cache_dir.to_str().unwrap()]);
+    assert!(!run.status.success());
+    let stderr = String::from_utf8_lossy(&run.stderr);
+    assert!(
+        stderr.contains("--lean-cache cannot be used with --receipt"),
+        "{stderr}"
     );
     assert!(!fixture.destination.exists());
 }

@@ -8,10 +8,17 @@
 //! - [`crate::capture`] Charon/Aeneas extraction verification (reusing a single
 //!   verified toolchain across suites);
 //! - hermetic Lean 4 Lake cache-fetch and build runs (in-place or staged in an
-//!   isolated scratch directory).
+//!   isolated scratch directory);
+//! - Lake-less Lean 4 module-set compiles via [`crate::lean_build::compile`].
 
+mod lean_modules;
 mod trace;
 
+pub use lean_modules::{
+    AxiomBindingSpec, BoundaryPlanSummary, CompiledLeanModule, ExternalBindingSpec,
+    ImportReplacementSpec, LeanBoundaryPlan, LeanCacheSummary, LeanModulesOutcome, LeanModulesPlan,
+    LeanModulesSpec, PlannedLeanModule, VerifiedTheorem,
+};
 use trace::Check;
 pub use trace::{StepEvidence, StepOutcome};
 
@@ -27,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use wills::exec;
 
-use crate::capture::extract::{CaptureAction, lock_proofs_dir, run_capture};
+use crate::capture::extract::{CaptureAction, ProofsLock, lock_proofs_dir, run_capture};
 use crate::capture::manifest::CaptureManifest;
 use crate::capture::toolchain::{
     ScratchDir, VerifiedToolchain, resolve_aeneas_root, verify_and_stage,
@@ -80,6 +87,14 @@ pub enum VerifyError {
         /// Suite that ran the boundary check.
         suite: String,
         /// Violation summary or error detail.
+        detail: String,
+    },
+    /// Lake-less Lean module-set compile failed.
+    #[error("lean modules check failed in suite `{suite}`: {detail}")]
+    LeanModulesFailed {
+        /// Suite that ran the module-set check.
+        suite: String,
+        /// Setup, closure, or compiler failure detail.
         detail: String,
     },
     /// Capture verification failed.
@@ -149,15 +164,40 @@ pub struct VerifySuite {
     pub captures_all: bool,
     /// Optional Lean 4 Lake build step.
     pub lean: Option<LeanBuildSpec>,
+    /// Optional Lake-less Lean 4 module-set compile step.
+    pub lean_modules: Option<LeanModulesSpec>,
 }
 
 /// Static Lean 4 import-boundary policy check (`merci lean`).
+///
+/// Supports either a Lake workspace (`workspace`, with optional `policy`
+/// defaulting to `<workspace>/boundary-policy.toml`) or Lake-less source roots
+/// (`roots` with `all = true` or `modules`, optional `exclude`, and required
+/// `policy`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LeanBoundarySpec {
-    /// Relative path to the Lake workspace directory (for example `"proofs"`).
-    pub workspace: String,
-    /// Optional relative path to `boundary-policy.toml` (defaults to `<workspace>/boundary-policy.toml`).
+    /// Relative path to a Lake workspace directory (for example `"proofs"`).
+    /// Mutually exclusive with `roots`.
+    pub workspace: Option<String>,
+    /// Relative directories serving as Lake-less Lean source roots (`-R`).
+    /// Mutually exclusive with `workspace`.
+    #[serde(default)]
+    pub roots: Vec<String>,
+    /// Explicit entry module names when checking Lake-less `roots`.
+    /// Mutually exclusive with `all = true`.
+    #[serde(default)]
+    pub modules: Vec<String>,
+    /// Check every `.lean` module indexed across Lake-less `roots`.
+    /// Mutually exclusive with a non-empty `modules` list.
+    #[serde(default)]
+    pub all: bool,
+    /// Module or namespace prefixes excluded (along with transitive dependents)
+    /// when checking Lake-less `roots` with `all = true`.
+    #[serde(default)]
+    pub exclude: Vec<String>,
+    /// Relative path to `boundary-policy.toml` (optional in Lake `workspace`
+    /// mode; required in Lake-less `roots` mode).
     pub policy: Option<String>,
 }
 
@@ -211,6 +251,12 @@ pub struct VerifyOptions {
     pub keep_scratch: bool,
     /// Explicit Charon/Aeneas root override (falls back to `MERCI_AENEAS_ROOT`).
     pub aeneas_root: Option<PathBuf>,
+    /// Explicit Lake host workspace override for `lean_modules` steps that omit
+    /// `host` (falls back to `MERCI_LEAN_HOST`).
+    pub lean_host: Option<PathBuf>,
+    /// Optional content-addressed `.olean` cache directory for `lean_modules`
+    /// steps (not permitted when publishing verification receipts).
+    pub lean_cache: Option<PathBuf>,
 }
 
 /// Summary returned after a suite passes.
@@ -220,8 +266,16 @@ pub struct SuiteOutcome {
     pub suite: String,
     /// Number of capture targets checked.
     pub captures_checked: usize,
-    /// Whether Lean build ran and succeeded.
+    /// Whether a Lean build or module-set compile ran and succeeded.
     pub lean_built: bool,
+    /// Verified boundary policy digest and static trust summary when
+    /// `lean_boundary` ran and succeeded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lean_boundary: Option<BoundaryPlanSummary>,
+    /// Compiled module digests, theorem axioms, and boundary audit summary when
+    /// `lean_modules` ran and succeeded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lean_modules: Option<LeanModulesOutcome>,
 }
 
 #[derive(Deserialize)]
@@ -257,6 +311,7 @@ struct RawVerifySuite {
     #[serde(default)]
     captures_all: bool,
     lean: Option<LeanBuildSpec>,
+    lean_modules: Option<LeanModulesSpec>,
 }
 
 fn default_capture_manifest() -> String {
@@ -284,6 +339,7 @@ impl VerifySuite {
             || !self.captures.is_empty()
             || self.captures_all
             || (self.lean.is_some() && !skip_lean)
+            || (self.lean_modules.is_some() && !skip_lean)
         {
             Ok(())
         } else {
@@ -366,13 +422,7 @@ impl VerifyManifest {
                     .map_err(|e| VerifyError::InvalidManifest(format!("suite {name}: {e}")))?;
             }
             if let Some(boundary) = &spec.lean_boundary {
-                validate_relative_path(
-                    &boundary.workspace,
-                    &format!("suite.{name}.lean_boundary.workspace"),
-                )?;
-                if let Some(policy) = &boundary.policy {
-                    validate_relative_path(policy, &format!("suite.{name}.lean_boundary.policy"))?;
-                }
+                lean_modules::validate_boundary_spec(&name, boundary)?;
             }
             if let Some(lean) = &spec.lean {
                 validate_relative_path(&lean.dir, &format!("suite.{name}.lean.dir"))?;
@@ -389,6 +439,9 @@ impl VerifyManifest {
                     validate_lean_module(target, &format!("suite.{name}.lean.targets"))?;
                 }
             }
+            if let Some(lm) = &spec.lean_modules {
+                lean_modules::validate_spec(&name, lm)?;
+            }
             let suite = VerifySuite {
                 name,
                 cargo_fmt: spec.cargo_fmt,
@@ -402,6 +455,7 @@ impl VerifyManifest {
                 captures: spec.captures,
                 captures_all: spec.captures_all,
                 lean: spec.lean,
+                lean_modules: spec.lean_modules,
             };
             suite.require_checks(false)?;
             suites.insert(suite.name.clone(), suite);
@@ -464,13 +518,38 @@ pub fn run_suites_traced(
     repo_root: &Path,
     options: &VerifyOptions,
 ) -> (VerificationTrace, Result<Vec<SuiteOutcome>, VerifyError>) {
+    run_suites_traced_inner(manifest, suite_names, repo_root, options, None)
+}
+
+#[cfg(test)]
+fn run_suites_traced_with_lean(
+    manifest: &VerifyManifest,
+    suite_names: &[String],
+    repo_root: &Path,
+    options: &VerifyOptions,
+    compiler: lean_modules::ResolvedLean,
+) -> (VerificationTrace, Result<Vec<SuiteOutcome>, VerifyError>) {
+    run_suites_traced_inner(manifest, suite_names, repo_root, options, Some(compiler))
+}
+
+fn run_suites_traced_inner(
+    manifest: &VerifyManifest,
+    suite_names: &[String],
+    repo_root: &Path,
+    options: &VerifyOptions,
+    lean_compiler: Option<lean_modules::ResolvedLean>,
+) -> (VerificationTrace, Result<Vec<SuiteOutcome>, VerifyError>) {
     let mut trace = VerificationTrace::default();
     if let Err(error) = trace::check_budget(manifest, suite_names, None) {
         return (trace, Err(error));
     }
+    #[cfg(not(test))]
+    let _ = lean_compiler;
     let mut run = Run {
         captures: None,
         trace: Some(&mut trace),
+        #[cfg(test)]
+        lean_compiler,
     };
     let result = run.execute(manifest, suite_names, repo_root, options);
     if let Err(error) = &result {
@@ -497,6 +576,8 @@ pub fn run_suites_traced(
 struct Run<'a> {
     captures: Option<CaptureManifest>,
     trace: Option<&'a mut VerificationTrace>,
+    #[cfg(test)]
+    lean_compiler: Option<lean_modules::ResolvedLean>,
 }
 
 impl Run<'_> {
@@ -543,6 +624,10 @@ impl Run<'_> {
         };
 
         let mut outcomes = Vec::with_capacity(selected.len());
+        #[cfg(test)]
+        let lean_compiler = self.lean_compiler.as_ref();
+        #[cfg(not(test))]
+        let lean_compiler: Option<&lean_modules::ResolvedLean> = None;
         for suite in selected {
             outcomes.push(run_suite_inner(
                 suite,
@@ -551,10 +636,149 @@ impl Run<'_> {
                 self.captures.as_ref().zip(toolchain.as_ref()),
                 options,
                 self.trace.as_mut().map(|trace| &mut trace.steps),
+                lean_compiler,
             )?);
         }
         Ok(outcomes)
     }
+}
+
+/// Combined static Lean verification plan for a suite, resolved under a single
+/// shared `proofs/` read lease so `lean_boundary` and `lean_modules` observe
+/// the same proof generation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SuiteLeanPlan {
+    /// Resolved `lean_boundary` plan when configured on the suite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lean_boundary: Option<LeanBoundaryPlan>,
+    /// Resolved `lean_modules` plan when configured on the suite.
+    pub lean_modules: Option<LeanModulesPlan>,
+}
+
+/// Resolves a suite's configured `lean_boundary` and `lean_modules` checks
+/// under a single shared `proofs/` read lease so a concurrent capture writer
+/// cannot publish a different generation between them.
+///
+/// # Errors
+///
+/// Returns [`VerifyError::CaptureFailed`] if a capture writer holds `proofs/`,
+/// or the underlying [`VerifyError`] from boundary or module-set planning.
+pub fn plan_suite_lean(
+    suite: &VerifySuite,
+    repo_root: &Path,
+) -> Result<SuiteLeanPlan, VerifyError> {
+    plan_suite_lean_with_hook(suite, repo_root, || {})
+}
+
+fn plan_suite_lean_with_hook(
+    suite: &VerifySuite,
+    repo_root: &Path,
+    between: impl FnOnce(),
+) -> Result<SuiteLeanPlan, VerifyError> {
+    if suite.lean_boundary.is_none() && suite.lean_modules.is_none() {
+        return Ok(SuiteLeanPlan {
+            lean_boundary: None,
+            lean_modules: None,
+        });
+    }
+    let canonical = fs::canonicalize(repo_root)
+        .map_err(|e| VerifyError::io(format!("cannot resolve {}", repo_root.display()), e))?;
+    let proofs = canonical.join("proofs");
+    let _lease = if proofs.is_dir() {
+        Some(lock_proofs_dir(&proofs, CaptureAction::Check).map_err(|e| {
+            VerifyError::CaptureFailed {
+                suite: suite.name.clone(),
+                detail: e.to_string(),
+            }
+        })?)
+    } else {
+        None
+    };
+    let lean_boundary = if let Some(spec) = &suite.lean_boundary {
+        Some(plan_lean_boundary_checked(&suite.name, &canonical, spec)?)
+    } else {
+        None
+    };
+    between();
+    let lean_modules = if let Some(spec) = &suite.lean_modules {
+        Some(lean_modules::plan(&suite.name, &canonical, spec)?)
+    } else {
+        None
+    };
+    Ok(SuiteLeanPlan {
+        lean_boundary,
+        lean_modules,
+    })
+}
+
+/// Resolves and audits the static boundary/trust plan for a suite's
+/// `lean_boundary` check without invoking Lean.
+///
+/// Acquires the shared `proofs/` read lease when `proofs/` exists so the audit
+/// never observes a half-published capture.
+///
+/// # Errors
+///
+/// Returns [`VerifyError::InvalidManifest`] if the suite has no
+/// `lean_boundary` check or fails validation, [`VerifyError::CaptureFailed`]
+/// if a capture writer holds `proofs/`, or [`VerifyError::LeanBoundaryFailed`]
+/// if boundary or proof-trust rules fail.
+pub fn plan_lean_boundary(
+    suite: &VerifySuite,
+    repo_root: &Path,
+) -> Result<LeanBoundaryPlan, VerifyError> {
+    let spec = suite.lean_boundary.as_ref().ok_or_else(|| {
+        VerifyError::InvalidManifest(format!("suite `{}` has no lean_boundary check", suite.name))
+    })?;
+    let canonical = fs::canonicalize(repo_root)
+        .map_err(|e| VerifyError::io(format!("cannot resolve {}", repo_root.display()), e))?;
+    let proofs = canonical.join("proofs");
+    let _lease = if proofs.is_dir() {
+        Some(lock_proofs_dir(&proofs, CaptureAction::Check).map_err(|e| {
+            VerifyError::CaptureFailed {
+                suite: suite.name.clone(),
+                detail: e.to_string(),
+            }
+        })?)
+    } else {
+        None
+    };
+    plan_lean_boundary_checked(&suite.name, &canonical, spec)
+}
+
+/// Resolves the static import-ordered compile plan for a suite's
+/// `lean_modules` check without invoking Lean.
+///
+/// Acquires the shared `proofs/` read lease when `proofs/` exists so the plan
+/// never observes a half-published capture.
+///
+/// # Errors
+///
+/// Returns [`VerifyError::InvalidManifest`] if the suite has no `lean_modules`
+/// check or fails validation, [`VerifyError::CaptureFailed`] if a capture
+/// writer holds `proofs/`, or [`VerifyError::LeanModulesFailed`] if indexing or
+/// closure fails.
+pub fn plan_lean_modules(
+    suite: &VerifySuite,
+    repo_root: &Path,
+) -> Result<LeanModulesPlan, VerifyError> {
+    let spec = suite.lean_modules.as_ref().ok_or_else(|| {
+        VerifyError::InvalidManifest(format!("suite `{}` has no lean_modules check", suite.name))
+    })?;
+    let canonical = fs::canonicalize(repo_root)
+        .map_err(|e| VerifyError::io(format!("cannot resolve {}", repo_root.display()), e))?;
+    let proofs = canonical.join("proofs");
+    let _lease = if proofs.is_dir() {
+        Some(lock_proofs_dir(&proofs, CaptureAction::Check).map_err(|e| {
+            VerifyError::CaptureFailed {
+                suite: suite.name.clone(),
+                detail: e.to_string(),
+            }
+        })?)
+    } else {
+        None
+    };
+    lean_modules::plan(&suite.name, &canonical, spec)
 }
 
 /// Runs a single verification suite with [`HygienePolicy::default`].
@@ -575,6 +799,7 @@ pub fn run_suite(
         capture_ctx,
         options,
         None,
+        None,
     )
 }
 
@@ -585,6 +810,7 @@ fn run_suite_inner(
     capture_ctx: Option<(&CaptureManifest, &VerifiedToolchain)>,
     options: &VerifyOptions,
     mut evidence: Option<&mut Vec<StepEvidence>>,
+    lean_compiler: Option<&lean_modules::ResolvedLean>,
 ) -> Result<SuiteOutcome, VerifyError> {
     let canonical = fs::canonicalize(repo_root)
         .map_err(|e| VerifyError::io(format!("cannot resolve {}", repo_root.display()), e))?;
@@ -594,10 +820,16 @@ fn run_suite_inner(
         suite: suite.name.clone(),
         captures_checked: 0,
         lean_built: false,
+        lean_boundary: None,
+        lean_modules: None,
     };
     let mut generation = None;
     for check in suite.checks(capture_ctx.map(|(m, _)| m)) {
-        if matches!(check, Check::Lean(_) | Check::LeanBoundary(_)) && options.skip_lean {
+        if matches!(
+            check,
+            Check::Lean(_) | Check::LeanBoundary(_) | Check::LeanModules(_)
+        ) && options.skip_lean
+        {
             if let Some(steps) = &mut evidence {
                 steps.push(check.evidence(&suite.name, StepOutcome::Skipped));
             }
@@ -612,6 +844,8 @@ fn run_suite_inner(
             capture_ctx,
             options,
             &mut generation,
+            lean_compiler,
+            &mut outcome,
         );
         if let Some(steps) = &mut evidence {
             let status = if result.is_ok() {
@@ -624,13 +858,14 @@ fn run_suite_inner(
         result?;
         match check {
             Check::Capture(_) => outcome.captures_checked += 1,
-            Check::Lean(_) => outcome.lean_built = true,
+            Check::Lean(_) | Check::LeanModules(_) => outcome.lean_built = true,
             _ => {}
         }
     }
     Ok(outcome)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_check(
     check: Check<'_>,
     suite: &VerifySuite,
@@ -638,10 +873,17 @@ fn run_check(
     repo_root: &Path,
     capture_ctx: Option<(&CaptureManifest, &VerifiedToolchain)>,
     options: &VerifyOptions,
-    generation: &mut Option<fs::File>,
+    generation: &mut Option<ProofsLock>,
+    lean_compiler: Option<&lean_modules::ResolvedLean>,
+    outcome: &mut SuiteOutcome,
 ) -> Result<(), VerifyError> {
-    // Keep the lease across captures and the consuming Lake process.
-    if generation.is_none() && matches!(check, Check::Capture(_) | Check::Lean(_)) {
+    // Keep the lease across captures and any consuming Lean step.
+    if generation.is_none()
+        && matches!(
+            check,
+            Check::LeanBoundary(_) | Check::Capture(_) | Check::Lean(_) | Check::LeanModules(_)
+        )
+    {
         let proofs = repo_root.join("proofs");
         if matches!(check, Check::Capture(_)) || proofs.is_dir() {
             *generation = Some(lock_proofs_dir(&proofs, CaptureAction::Check).map_err(|e| {
@@ -683,7 +925,9 @@ fn run_check(
             }
         }
 
-        Check::LeanBoundary(spec) => run_lean_boundary(&suite.name, repo_root, spec)?,
+        Check::LeanBoundary(spec) => {
+            outcome.lean_boundary = Some(run_lean_boundary(&suite.name, repo_root, spec)?);
+        }
 
         Check::CargoFmt => {
             run_checked_command(
@@ -790,38 +1034,99 @@ fn run_check(
             .map_err(failure)?;
         }
         Check::Lean(spec) => run_lean_build(&suite.name, repo_root, spec, options)?,
+        Check::LeanModules(spec) => {
+            outcome.lean_modules = Some(lean_modules::run(
+                &suite.name,
+                repo_root,
+                spec,
+                options,
+                lean_compiler,
+            )?);
+        }
     }
     Ok(())
+}
+
+fn join_repo_rel(dir: &str, file: &str) -> String {
+    let mut parts: Vec<String> = Path::new(dir)
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(s) => Some(s.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    parts.push(file.to_owned());
+    parts.join("/")
+}
+
+fn plan_lean_boundary_checked(
+    suite_name: &str,
+    repo_root: &Path,
+    spec: &LeanBoundarySpec,
+) -> Result<LeanBoundaryPlan, VerifyError> {
+    lean_modules::validate_boundary_spec(suite_name, spec)?;
+    let Some(workspace) = &spec.workspace else {
+        return lean_modules::plan_roots_boundary(suite_name, repo_root, spec);
+    };
+    let fail = |detail: String| VerifyError::LeanBoundaryFailed {
+        suite: suite_name.to_owned(),
+        detail,
+    };
+    let (policy_rel, policy_text) = match &spec.policy {
+        Some(rel) => (
+            rel.clone(),
+            Some(lean_modules::read_policy_file(repo_root, rel).map_err(&fail)?),
+        ),
+        None => (join_repo_rel(workspace, "boundary-policy.toml"), None),
+    };
+    let policy_override = policy_text
+        .as_deref()
+        .map(|text| (policy_rel.as_str(), text));
+    let audit =
+        mercies::lean::host::check_boundary_in_repo(repo_root, workspace, policy_override, None)
+            .map_err(fail)?;
+    if !audit.report.is_ok() {
+        let preview: Vec<String> = audit
+            .report
+            .violations
+            .iter()
+            .take(5)
+            .map(|v| mercies::lean::quote::quote(&v.to_string(), 1024))
+            .collect();
+        return Err(fail(format!(
+            "{} boundary violation(s): {}",
+            audit.report.total_violations,
+            preview.join("; ")
+        )));
+    }
+    Ok(LeanBoundaryPlan {
+        suite: suite_name.to_owned(),
+        workspace: Some(workspace.clone()),
+        roots: Vec::new(),
+        modules: Vec::new(),
+        excluded: Vec::new(),
+        boundary_audit: BoundaryPlanSummary {
+            policy: policy_rel,
+            policy_sha256: audit.policy_sha256,
+            nodes: audit.report.nodes,
+            workspace_edges: audit.report.workspace_edges,
+            lane_checked: audit.report.lane_checked,
+            trust_checked: audit.report.trust_checked,
+            trust_forbid: audit
+                .trust_forbid
+                .into_iter()
+                .map(|k| k.as_str().to_owned())
+                .collect(),
+        },
+    })
 }
 
 fn run_lean_boundary(
     suite_name: &str,
     repo_root: &Path,
     spec: &LeanBoundarySpec,
-) -> Result<(), VerifyError> {
-    let fail = |detail: String| VerifyError::LeanBoundaryFailed {
-        suite: suite_name.to_owned(),
-        detail,
-    };
-    let workspace_dir = repo_root.join(&spec.workspace);
-    let policy_path = spec.policy.as_ref().map(|rel| repo_root.join(rel));
-    let report = mercies::lean::host::check_boundary(&workspace_dir, policy_path.as_deref(), None)
-        .map_err(fail)?;
-    if report.is_ok() {
-        Ok(())
-    } else {
-        let preview: Vec<String> = report
-            .violations
-            .iter()
-            .take(5)
-            .map(ToString::to_string)
-            .collect();
-        Err(fail(format!(
-            "{} boundary violation(s): {}",
-            report.violations.len(),
-            preview.join("; ")
-        )))
-    }
+) -> Result<BoundaryPlanSummary, VerifyError> {
+    plan_lean_boundary_checked(suite_name, repo_root, spec).map(|plan| plan.boundary_audit)
 }
 
 fn run_rustc_test(
@@ -1053,13 +1358,15 @@ fn validate_relative_path(raw: &str, field: &str) -> Result<(), VerifyError> {
     let path = Path::new(raw);
     if path.is_absolute() {
         return Err(VerifyError::InvalidManifest(format!(
-            "{field} must be relative: `{raw}`"
+            "{field} must be relative: `{}`",
+            mercies::lean::quote::quote(raw, 256)
         )));
     }
     for comp in path.components() {
         if !matches!(comp, Component::Normal(_)) {
             return Err(VerifyError::InvalidManifest(format!(
-                "{field} contains forbidden path component: `{raw}`"
+                "{field} contains forbidden path component: `{}`",
+                mercies::lean::quote::quote(raw, 256)
             )));
         }
     }
@@ -1285,10 +1592,650 @@ lean_boundary = { workspace = "proofs", policy = "proofs/boundary-policy.toml" }
         assert!(rust.cargo_doc);
         assert!(rust.hygiene);
         let boundary = rust.lean_boundary.as_ref().unwrap();
-        assert_eq!(boundary.workspace, "proofs");
+        assert_eq!(boundary.workspace.as_deref(), Some("proofs"));
         assert_eq!(
             boundary.policy.as_deref(),
             Some("proofs/boundary-policy.toml")
         );
+    }
+
+    #[test]
+    fn parses_and_validates_roots_lean_boundary_config() {
+        let toml = r#"
+[suite.formal.lean_boundary]
+roots = ["lean", "tests/formal"]
+all = true
+exclude = ["Aeneas"]
+policy = "proofs/formal-boundary.toml"
+"#;
+        let manifest = VerifyManifest::parse(toml, Path::new("verify.toml")).unwrap();
+        let boundary = manifest
+            .suite("formal")
+            .unwrap()
+            .lean_boundary
+            .as_ref()
+            .unwrap();
+        assert_eq!(boundary.workspace, None);
+        assert_eq!(boundary.roots, ["lean", "tests/formal"]);
+        assert!(boundary.all);
+        assert_eq!(boundary.exclude, ["Aeneas"]);
+        assert_eq!(
+            boundary.policy.as_deref(),
+            Some("proofs/formal-boundary.toml")
+        );
+
+        let path = Path::new("verify.toml");
+        for (label, bad) in [
+            (
+                "neither workspace nor roots",
+                "[suite.bad.lean_boundary]\npolicy='p.toml'\n",
+            ),
+            (
+                "both workspace and roots",
+                "[suite.bad.lean_boundary]\nworkspace='proofs'\nroots=['lean']\nall=true\npolicy='p.toml'\n",
+            ),
+            (
+                "workspace with exclude",
+                "[suite.bad.lean_boundary]\nworkspace='proofs'\nexclude=['A']\n",
+            ),
+            (
+                "roots without policy",
+                "[suite.bad.lean_boundary]\nroots=['lean']\nall=true\n",
+            ),
+            (
+                "roots with neither all nor modules",
+                "[suite.bad.lean_boundary]\nroots=['lean']\npolicy='p.toml'\n",
+            ),
+            (
+                "roots with exclude and explicit modules",
+                "[suite.bad.lean_boundary]\nroots=['lean']\nmodules=['A']\nexclude=['B']\npolicy='p.toml'\n",
+            ),
+        ] {
+            assert!(
+                VerifyManifest::parse(bad, path).is_err(),
+                "expected rejection for {label}"
+            );
+        }
+
+        // Invalid module / exclude strings in lean_boundary report the
+        // `lean_boundary` section and quote/bound control characters and length.
+        let bad_ctrl = "[suite.bad.lean_boundary]\nroots=['lean']\nall=true\nexclude=[\"bad\\u001b[31m\\nmod\"]\npolicy='p.toml'\n";
+        let err = VerifyManifest::parse(bad_ctrl, path)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("lean_boundary.exclude"), "{err}");
+        assert!(!err.contains("lean_modules"), "{err}");
+        assert!(!err.contains('\x1b'), "raw ESC leaked: {err:?}");
+        assert!(!err.contains('\n'), "raw newline leaked: {err:?}");
+
+        let bad_huge = format!(
+            "[suite.bad.lean_boundary]\nroots=['lean']\nmodules=[\"{}\"]\npolicy='p.toml'\n",
+            "x".repeat(4096)
+        );
+        let err = VerifyManifest::parse(&bad_huge, path)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("lean_boundary.modules"), "{err}");
+        assert!(!err.contains("lean_modules"), "{err}");
+        assert!(
+            err.len() < 600,
+            "unbounded diagnostic ({} bytes)",
+            err.len()
+        );
+    }
+
+    #[test]
+    fn parses_valid_lean_modules_manifest_and_defaults() {
+        let toml = r#"
+[suite.explicit.lean_modules]
+roots = ["lean", "tests/formal"]
+modules = ["Merci.Correspondence.Sound", "Composition"]
+toolchain = "leanprover/lean4:v4.31.0"
+host = "proofs"
+
+[suite.everything.lean_modules]
+roots = ["lean"]
+all = true
+warnings_as_errors = false
+"#;
+        let manifest = VerifyManifest::parse(toml, Path::new("verify.toml")).unwrap();
+        let explicit = manifest
+            .suite("explicit")
+            .unwrap()
+            .lean_modules
+            .as_ref()
+            .unwrap();
+        assert_eq!(explicit.roots, ["lean", "tests/formal"]);
+        assert_eq!(
+            explicit.modules,
+            ["Merci.Correspondence.Sound", "Composition"]
+        );
+        assert!(!explicit.all);
+        assert!(explicit.warnings_as_errors);
+        assert_eq!(
+            explicit.toolchain.as_deref(),
+            Some("leanprover/lean4:v4.31.0")
+        );
+        assert_eq!(explicit.host.as_deref(), Some("proofs"));
+
+        let everything = manifest
+            .suite("everything")
+            .unwrap()
+            .lean_modules
+            .as_ref()
+            .unwrap();
+        assert!(everything.all);
+        assert!(everything.modules.is_empty());
+        assert!(!everything.warnings_as_errors);
+        assert!(everything.toolchain.is_none());
+        assert!(everything.host.is_none());
+
+        // A lean_modules-only suite fails require_checks when --skip-lean is set.
+        assert!(
+            manifest
+                .suite("everything")
+                .unwrap()
+                .require_checks(true)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_lean_modules_manifests() {
+        let path = Path::new("verify.toml");
+        for (label, toml) in [
+            (
+                "unknown field",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nextra=1\n",
+            ),
+            (
+                "empty roots",
+                "[suite.bad.lean_modules]\nroots=[]\nall=true\n",
+            ),
+            (
+                "duplicate roots",
+                "[suite.bad.lean_modules]\nroots=['lean', 'lean/']\nall=true\n",
+            ),
+            (
+                "parent dir in root",
+                "[suite.bad.lean_modules]\nroots=['../outside']\nall=true\n",
+            ),
+            (
+                "absolute root",
+                "[suite.bad.lean_modules]\nroots=['/etc']\nall=true\n",
+            ),
+            (
+                "backslash in root",
+                "[suite.bad.lean_modules]\nroots=['lean\\\\sub']\nall=true\n",
+            ),
+            (
+                "parent dir in host",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nhost='../host'\n",
+            ),
+            (
+                "both all and modules",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nmodules=['A']\n",
+            ),
+            (
+                "neither all nor modules",
+                "[suite.bad.lean_modules]\nroots=['lean']\n",
+            ),
+            (
+                "flag injection in modules",
+                "[suite.bad.lean_modules]\nroots=['lean']\nmodules=['--flag']\n",
+            ),
+            (
+                "path in modules",
+                "[suite.bad.lean_modules]\nroots=['lean']\nmodules=['A/B']\n",
+            ),
+            (
+                "escaped module",
+                "[suite.bad.lean_modules]\nroots=['lean']\nmodules=['«A»']\n",
+            ),
+            (
+                "duplicate module",
+                "[suite.bad.lean_modules]\nroots=['lean']\nmodules=['A', 'A']\n",
+            ),
+            (
+                "flag injection in toolchain",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\ntoolchain='--install'\n",
+            ),
+            (
+                "whitespace in toolchain",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\ntoolchain='a b'\n",
+            ),
+            (
+                "exclude without all",
+                "[suite.bad.lean_modules]\nroots=['lean']\nmodules=['A']\nexclude=['B']\n",
+            ),
+            (
+                "duplicate exclude",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nexclude=['A', 'A']\n",
+            ),
+            (
+                "invalid exclude name",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nexclude=['--bad']\n",
+            ),
+            (
+                "invalid theorem name",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\ntheorems=['Demo.bad; #eval 1']\n",
+            ),
+            (
+                "duplicate theorem",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\ntheorems=['Demo.ok', 'Demo.ok']\n",
+            ),
+            (
+                "empty bind_externals bindings",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='K'\nbindings=[]\n",
+            ),
+            (
+                "bind_externals source traversal",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='../outside.lean'\nmodule='K'\nbindings=[{signature='f : Nat', target='M.f'}]\n",
+            ),
+            (
+                "bind_externals duplicate signature",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='K'\nbindings=[{signature='f : Nat', target='M.f'}, {signature='f : Nat', target='M.g'}]\n",
+            ),
+            (
+                "bind_externals newline in signature",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='K'\nbindings=[{signature=\"f : Nat\\naxiom g : False\", target='M.f'}]\n",
+            ),
+            (
+                "bind_externals invalid target",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='K'\nbindings=[{signature='f : Nat', target='M.f; #eval 1'}]\n",
+            ),
+            (
+                "bind_externals self import replacement",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='K'\nreplace_import={from='A', to='A'}\nbindings=[{signature='f : Nat', target='M.f'}]\n",
+            ),
+            (
+                "bind_externals case-aliasing module",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K.lean'\nmodule='Demo.K'\nbindings=[{signature='f : Nat', target='M.f'}]\n[[suite.bad.lean_modules.bind_externals]]\nsource='proofs/K2.lean'\nmodule='demo.k'\nbindings=[{signature='g : Nat', target='M.g'}]\n",
+            ),
+            (
+                "boundary_policy path traversal",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy='../outside.toml'\n",
+            ),
+            (
+                "boundary_policy control characters",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy=\"proofs/bad\\u001b[31m.toml\"\n",
+            ),
+            (
+                "boundary_policy newline",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy=\"proofs/bad\\n.toml\"\n",
+            ),
+            (
+                "boundary_policy unicode directional override",
+                "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy=\"proofs/bad\\u202e.toml\"\n",
+            ),
+        ] {
+            assert!(
+                VerifyManifest::parse(toml, path).is_err(),
+                "expected rejection for {label}"
+            );
+        }
+
+        // Oversized traversal and absolute paths with Unicode bidi controls
+        // produce bounded, escaped diagnostics.
+        let huge_rel = format!(
+            "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy=\"../{}\"\n",
+            "x".repeat(4096)
+        );
+        let err = VerifyManifest::parse(&huge_rel, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            msg.len() < 600,
+            "unbounded diagnostic ({} bytes)",
+            msg.len()
+        );
+        assert!(msg.contains('…'), "{msg}");
+
+        let bidi_abs = "[suite.bad.lean_modules]\nroots=['lean']\nall=true\nboundary_policy=\"/etc/\\u202epolicy.toml\"\n";
+        let err = VerifyManifest::parse(bidi_abs, path).unwrap_err();
+        let msg = err.to_string();
+        assert!(
+            !msg.contains('\u{202e}'),
+            "raw bidi control leaked: {msg:?}"
+        );
+        assert!(msg.contains("\\u{202e}"), "{msg}");
+    }
+
+    #[test]
+    fn concurrent_capture_write_excludes_a_lean_modules_suite_before_indexing() {
+        let root = ScratchDir::create("suite-lm-lock", false).unwrap();
+        let proofs = root.path().join("proofs");
+        fs::create_dir(&proofs).unwrap();
+        let manifest = VerifyManifest::parse(
+            "[suite.default.lean_modules]\nroots=['lean']\nall=true",
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        let _writer = lock_proofs_dir(&proofs, CaptureAction::Write).unwrap();
+        let outcome = run_suite(
+            manifest.suite("default").unwrap(),
+            root.path(),
+            None,
+            &VerifyOptions::default(),
+        );
+        assert!(
+            matches!(outcome, Err(VerifyError::CaptureFailed { ref detail, .. }) if detail.contains("another merci capture")),
+            "{outcome:?}"
+        );
+        let (trace, result) = run_suites_traced(
+            &manifest,
+            &["default".into(), "default".into()],
+            root.path(),
+            &VerifyOptions::default(),
+        );
+        assert!(matches!(result, Err(VerifyError::CaptureFailed { .. })));
+        assert_eq!(
+            serde_json::to_value(trace.steps).unwrap(),
+            serde_json::json!([
+                {"suite":"default", "check":"lean_modules", "outcome":"failed"},
+                {"suite":"default", "check":"lean_modules", "outcome":"blocked"}
+            ])
+        );
+    }
+
+    #[test]
+    fn roots_lean_boundary_runs_fails_skips_and_respects_capture_lock() {
+        let root = ScratchDir::create("suite-lb-roots", false).unwrap();
+        let repo = root.path();
+        fs::create_dir_all(repo.join("lean/Core")).unwrap();
+        fs::create_dir_all(repo.join("proofs")).unwrap();
+        fs::write(repo.join("lean/Core/Base.lean"), "").unwrap();
+        fs::write(repo.join("lean/Extra.lean"), "").unwrap();
+        fs::write(
+            repo.join("proofs/boundary.toml"),
+            r#"
+[[class]]
+name = "core"
+origin = "workspace"
+prefixes = ["Core"]
+[[lane]]
+name = "core"
+origin = "workspace"
+prefixes = ["Core"]
+allows = ["core"]
+"#,
+        )
+        .unwrap();
+
+        let manifest = VerifyManifest::parse(
+            r#"
+[suite.s.lean_boundary]
+roots = ["lean"]
+all = true
+policy = "proofs/boundary.toml"
+
+[suite.later]
+hygiene = true
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+
+        // Clean pass records executed lean_boundary step.
+        let (trace, result) =
+            run_suites_traced(&manifest, &["s".into()], repo, &VerifyOptions::default());
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(
+            serde_json::to_value(trace.steps).unwrap(),
+            serde_json::json!([
+                {"suite": "s", "check": "lean_boundary", "outcome": "executed"}
+            ])
+        );
+
+        // Concurrent capture write lock excludes lean_boundary.
+        let _writer = lock_proofs_dir(&repo.join("proofs"), CaptureAction::Write).unwrap();
+        let (_, locked) =
+            run_suites_traced(&manifest, &["s".into()], repo, &VerifyOptions::default());
+        assert!(
+            matches!(locked, Err(VerifyError::CaptureFailed { ref detail, .. }) if detail.contains("another merci capture")),
+            "{locked:?}"
+        );
+        drop(_writer);
+
+        // Concurrent exclusive lock on the owning evidence workspace (parent of `lean/`)
+        // also excludes lean_boundary (serializing against `merci check --write-generated`).
+        let ws_lock = fs::File::open(repo).unwrap();
+        ws_lock.try_lock().unwrap();
+        let (_, ws_locked) =
+            run_suites_traced(&manifest, &["s".into()], repo, &VerifyOptions::default());
+        assert!(
+            matches!(ws_locked, Err(VerifyError::LeanBoundaryFailed { ref detail, .. }) if detail.contains("capture writer holds proof workspace")),
+            "{ws_locked:?}"
+        );
+        ws_lock.unlock().unwrap();
+        drop(ws_lock);
+
+        // Forbidden import fails lean_boundary and blocks subsequent suite.
+        fs::write(repo.join("lean/Core/Base.lean"), "import Extra\n").unwrap();
+        let (trace, result) = run_suites_traced(
+            &manifest,
+            &["s".into(), "later".into()],
+            repo,
+            &VerifyOptions::default(),
+        );
+        assert!(
+            matches!(result, Err(VerifyError::LeanBoundaryFailed { ref detail, .. }) if detail.contains("lane core")),
+            "{result:?}"
+        );
+        assert_eq!(
+            serde_json::to_value(trace.steps).unwrap(),
+            serde_json::json!([
+                {"suite": "s", "check": "lean_boundary", "outcome": "failed"},
+                {"suite": "later", "check": "hygiene", "outcome": "blocked"}
+            ])
+        );
+
+        // `--skip-lean` skips lean_boundary cleanly when another check exists.
+        let with_hygiene = VerifyManifest::parse(
+            r#"
+[suite.s]
+hygiene = true
+[suite.s.lean_boundary]
+roots = ["lean"]
+all = true
+policy = "proofs/boundary.toml"
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        fs::write(
+            repo.join("Cargo.toml"),
+            "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+        )
+        .unwrap();
+        fs::create_dir_all(repo.join("src")).unwrap();
+        fs::write(repo.join("src/lib.rs"), "#![forbid(unsafe_code)]\n").unwrap();
+        let (trace, result) = run_suites_traced(
+            &with_hygiene,
+            &["s".into()],
+            repo,
+            &VerifyOptions {
+                skip_lean: true,
+                ..VerifyOptions::default()
+            },
+        );
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(
+            serde_json::to_value(trace.steps).unwrap(),
+            serde_json::json!([
+                {"suite": "s", "check": "hygiene", "outcome": "executed"},
+                {"suite": "s", "check": "lean_boundary", "outcome": "skipped"}
+            ])
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn lake_boundary_plan_refuses_symlinks_external_policies_fifos_and_redacts_pins() {
+        let scratch = ScratchDir::create("merci-lake-boundary-sec", false).unwrap();
+        let outer = scratch.path();
+        let repo = outer.join("repo");
+        let external = outer.join("external");
+        fs::create_dir_all(repo.join("ws")).unwrap();
+        fs::create_dir_all(&external).unwrap();
+
+        let secret = "SECRET_OUTSIDE_REPO_TOKEN_XYZ";
+        // External invalid TOML bearing a secret: symlinked policy directory
+        // must be refused before reading or parsing.
+        fs::write(external.join("policy.toml"), format!("not toml {secret}\n")).unwrap();
+        std::os::unix::fs::symlink(&external, repo.join("linkdir")).unwrap();
+
+        let ext_policy_manifest = VerifyManifest::parse(
+            r#"
+[suite.s.lean_boundary]
+workspace = "ws"
+policy = "linkdir/policy.toml"
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        let err = plan_lean_boundary(ext_policy_manifest.suite("s").unwrap(), &repo).unwrap_err();
+        let VerifyError::LeanBoundaryFailed { detail, .. } = err else {
+            panic!("expected LeanBoundaryFailed, got {err:?}");
+        };
+        assert!(detail.contains("symbolic link"), "{detail}");
+        assert!(!detail.contains(secret), "leaked external secret: {detail}");
+
+        // Symlinked workspace directory escaping repo is refused.
+        let ext_ws_manifest = VerifyManifest::parse(
+            r#"
+[suite.s.lean_boundary]
+workspace = "linkdir"
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        let err = plan_lean_boundary(ext_ws_manifest.suite("s").unwrap(), &repo).unwrap_err();
+        assert!(
+            matches!(err, VerifyError::LeanBoundaryFailed { ref detail, .. } if detail.contains("symbolic link")),
+            "{err:?}"
+        );
+
+        // Valid policy inside `ws`, testing `lean-toolchain` edge cases.
+        fs::write(repo.join("ws/boundary-policy.toml"), "").unwrap();
+        let ws_manifest = VerifyManifest::parse(
+            r#"
+[suite.s.lean_boundary]
+workspace = "ws"
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        let suite = ws_manifest.suite("s").unwrap();
+
+        // 1. Symlinked lean-toolchain pointing to external secret.
+        fs::write(external.join("secret-pin"), format!("{secret}\n")).unwrap();
+        let tc_path = repo.join("ws/lean-toolchain");
+        std::os::unix::fs::symlink(external.join("secret-pin"), &tc_path).unwrap();
+        let err = plan_lean_boundary(suite, &repo).unwrap_err();
+        let VerifyError::LeanBoundaryFailed { detail, .. } = err else {
+            panic!("expected LeanBoundaryFailed, got {err:?}");
+        };
+        assert!(detail.contains("symbolic link"), "{detail}");
+        assert!(!detail.contains(secret), "leaked symlink secret: {detail}");
+
+        // 2. FIFO lean-toolchain fails immediately without blocking.
+        fs::remove_file(&tc_path).unwrap();
+        let mkfifo = Command::new("mkfifo").arg(&tc_path).status().unwrap();
+        assert!(mkfifo.success());
+        let err = plan_lean_boundary(suite, &repo).unwrap_err();
+        assert!(
+            matches!(err, VerifyError::LeanBoundaryFailed { .. }),
+            "{err:?}"
+        );
+
+        // 3. Oversized lean-toolchain pin is refused.
+        fs::remove_file(&tc_path).unwrap();
+        fs::write(&tc_path, "x".repeat(512)).unwrap();
+        let err = plan_lean_boundary(suite, &repo).unwrap_err();
+        assert!(
+            matches!(err, VerifyError::LeanBoundaryFailed { .. }),
+            "{err:?}"
+        );
+
+        // 4. Secret-bearing invalid lean-toolchain pin is refused without echoing it.
+        fs::write(&tc_path, format!("bad pin {secret}\n")).unwrap();
+        let err = plan_lean_boundary(suite, &repo).unwrap_err();
+        let VerifyError::LeanBoundaryFailed { detail, .. } = err else {
+            panic!("expected LeanBoundaryFailed, got {err:?}");
+        };
+        assert!(detail.contains("invalid lean-toolchain pin"), "{detail}");
+        assert!(!detail.contains(secret), "leaked invalid pin: {detail}");
+
+        // 5. Valid-looking alphanumeric secret pin is not echoed when absent.
+        fs::write(&tc_path, format!("{secret}\n")).unwrap();
+        let err = plan_lean_boundary(suite, &repo).unwrap_err();
+        let VerifyError::LeanBoundaryFailed { detail, .. } = err else {
+            panic!("expected LeanBoundaryFailed, got {err:?}");
+        };
+        assert!(!detail.contains(secret), "leaked missing pin: {detail}");
+    }
+
+    #[test]
+    fn combined_suite_planning_holds_one_shared_proofs_lease_across_boundary_and_modules() {
+        let scratch = ScratchDir::create("merci-combined-plan-lease", false).unwrap();
+        let repo = scratch.path();
+        fs::create_dir_all(repo.join("lean/Core")).unwrap();
+        fs::create_dir_all(repo.join("proofs")).unwrap();
+        fs::write(
+            repo.join("lean/Core/Base.lean"),
+            "theorem ok : True := trivial\n",
+        )
+        .unwrap();
+        fs::write(
+            repo.join("proofs/boundary.toml"),
+            r#"
+[trust]
+forbid_sorry = true
+"#,
+        )
+        .unwrap();
+
+        let manifest = VerifyManifest::parse(
+            r#"
+[suite.combined.lean_boundary]
+roots = ["lean"]
+all = true
+policy = "proofs/boundary.toml"
+
+[suite.combined.lean_modules]
+roots = ["lean"]
+all = true
+boundary_policy = "proofs/boundary.toml"
+"#,
+            Path::new("verify.toml"),
+        )
+        .unwrap();
+        let suite = manifest.suite("combined").unwrap();
+        let proofs = repo.join("proofs");
+
+        // Between `lean_boundary` and `lean_modules`, the shared proofs lease
+        // must still be held so no concurrent capture writer can publish.
+        let mut saw_between = false;
+        let combined = plan_suite_lean_with_hook(suite, repo, || {
+            saw_between = true;
+            assert!(
+                lock_proofs_dir(&proofs, CaptureAction::Write).is_err(),
+                "capture writer must not acquire exclusive lock between lean_boundary and lean_modules"
+            );
+        })
+        .unwrap();
+        assert!(saw_between);
+        assert!(combined.lean_boundary.is_some());
+        assert!(combined.lean_modules.is_some());
+
+        // After planning finishes, the shared lease is released cleanly.
+        let writer = lock_proofs_dir(&proofs, CaptureAction::Write).unwrap();
+        // While a writer holds the lease, combined planning fails closed.
+        let blocked = plan_suite_lean(suite, repo).unwrap_err();
+        assert!(
+            matches!(blocked, VerifyError::CaptureFailed { ref detail, .. } if detail.contains("another merci capture")),
+            "{blocked:?}"
+        );
+        drop(writer);
     }
 }

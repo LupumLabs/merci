@@ -20,6 +20,12 @@ use wills::{
     RelPath, Revision, Sha256, Subject, SupportEval, SupportStatus, Visibility,
 };
 
+mod ledger;
+pub use ledger::{
+    LEDGER_VIEW_SCHEMA, MAX_LEDGER_TITLE_BYTES, MAX_LEDGER_VIEW_BYTES, render_ledger,
+    render_ledger_with_policies, render_ledger_with_policy,
+};
+
 /// Version of the `status.json` format.
 pub const STATUS_SCHEMA: u32 = 1;
 
@@ -95,6 +101,23 @@ fn frame(
     status: &str,
     body: &str,
 ) -> String {
+    let main_attrs = project.map_or_else(String::new, |(id, digest)| {
+        format!(
+            " data-project=\"{}\" data-status-sha256=\"{digest}\"",
+            escape(id)
+        )
+    });
+    frame_with_main_attrs(title, depth, &main_attrs, crumbs, status, body)
+}
+
+fn frame_with_main_attrs(
+    title: &str,
+    depth: usize,
+    main_attrs: &str,
+    crumbs: &str,
+    status: &str,
+    body: &str,
+) -> String {
     let up = "../".repeat(depth);
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
@@ -110,11 +133,7 @@ fn frame(
          aria-label=\"Search this page\" autocomplete=\"off\" spellcheck=\"false\" hidden>\
          <span class=\"found\" id=\"found\" aria-live=\"polite\"></span></div>\n\
          <nav class=\"status\" aria-label=\"Standing\">{status}</nav></header>\n\
-         <main{main}>\n{body}</main>\n</body>\n</html>\n",
-        main = project.map_or_else(String::new, |(id, digest)| format!(
-            " data-project=\"{}\" data-status-sha256=\"{digest}\"",
-            escape(id)
-        )),
+         <main{main_attrs}>\n{body}</main>\n</body>\n</html>\n",
         title = escape(title),
         fonts = escape(FONTS),
     )

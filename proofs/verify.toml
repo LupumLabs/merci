@@ -3,6 +3,10 @@
 # Run with:
 #   cargo run --locked --bin merci -- verify run hygiene
 #   cargo run --locked --bin merci -- verify run default
+#   cargo run --locked --bin merci -- verify run ledger-proofs
+#   cargo run --locked --bin merci -- verify plan --all
+#   MERCI_LEAN_HOST=/path/to/host cargo run --locked --bin merci -- verify run formal-base
+#   MERCI_AENEAS_ROOT=/path/to/aeneas MERCI_LEAN_HOST=/path/to/host cargo run --locked --bin merci -- verify run formal-extraction
 
 [hygiene]
 forbid_unsafe = true
@@ -22,3 +26,131 @@ cargo_fmt = true
 cargo_clippy = true
 cargo_doc = true
 cargo_test = true
+
+# Static boundary check over the base (non-Aeneas) formal closure.
+# Modules that transitively import `Aeneas` or `Completion.Kernel` (outside
+# `Merci.Marcellus`) are checked in `formal-extraction` once `Completion.Kernel`
+# is staged via `bind_externals`.
+[suite.default.lean_boundary]
+roots = ["lean", "tests/formal"]
+all = true
+exclude = ["Aeneas", "Completion.Kernel"]
+policy = "proofs/formal-boundary.toml"
+
+[suite.ledger-proofs.lean_modules]
+roots = ["lean"]
+modules = [
+    "Merci.Ledger.Receipt",
+    "Merci.Ledger.Protocol",
+    "Merci.Ledger.Merkle",
+    "Merci.Ledger.Soundness",
+    "Merci.Ledger.Policy",
+    "Merci.Ledger.Gossip",
+    "Merci.Ledger.Quorum",
+]
+toolchain = "leanprover/lean4:v4.31.0"
+boundary_policy = "proofs/formal-boundary.toml"
+theorems = [
+    "Merci.Ledger.Receipt.admit_passed_iff",
+    "Merci.Ledger.Receipt.admit_incomplete_no_failure_or_block",
+    "Merci.Ledger.Receipt.admit_failed_not_all_executed",
+    "Merci.Ledger.Receipt.producer_ok_admitted",
+    "Merci.Ledger.Receipt.producer_err_admitted",
+    "Merci.Ledger.Receipt.disposition_unique_on_non_skipped",
+    "Merci.Ledger.Protocol.extends_antisymm",
+    "Merci.Ledger.Protocol.append_preserves_unique_and_extends",
+    "Merci.Ledger.Protocol.initDisk_valid",
+    "Merci.Ledger.Protocol.crash_before_head_swing_preserves_active_log",
+    "Merci.Ledger.Protocol.head_swing_commits_and_extends",
+    "Merci.Ledger.Protocol.ratchet_transitive_and_anti_rollback",
+    "Merci.Ledger.Protocol.preflight_checked_commit_sound",
+    "Merci.Ledger.Protocol.sync_step_sound",
+    "Merci.Ledger.Protocol.fork_precludes_sync",
+    "Merci.Ledger.Merkle.splitPoint_spec",
+    "Merci.Ledger.Merkle.splitPoint_maximal",
+    "Merci.Ledger.Merkle.merkleHash_injective",
+    "Merci.Ledger.Merkle.inclusion_complete",
+    "Merci.Ledger.Merkle.inclusion_sound",
+    "Merci.Ledger.Merkle.inclusion_rejects_forged_leaf",
+    "Merci.Ledger.Merkle.consistency_complete",
+    "Merci.Ledger.Merkle.consistency_sound_prefix",
+    "Merci.Ledger.Merkle.consistency_rejects_fork",
+    "Merci.Ledger.Merkle.consistency_splice_pow2",
+    "Merci.Ledger.Merkle.ledger_consistency_implies_extends",
+    "Merci.Ledger.Merkle.verifyInclusionBits_iff_evalInclusion",
+    "Merci.Ledger.Merkle.verifyInclusionBits_complete",
+    "Merci.Ledger.Merkle.verifyInclusionBits_sound",
+    "Merci.Ledger.Merkle.verifyConsistencyBits_iff_evalConsistency",
+    "Merci.Ledger.Merkle.verifyConsistencyBits_complete",
+    "Merci.Ledger.Merkle.verifyConsistencyBits_sound_extends",
+    "Merci.Ledger.Soundness.verifyInclusionBits_admits_receipt",
+    "Merci.Ledger.Soundness.verifyInclusionBits_passed_all_executed",
+    "Merci.Ledger.Soundness.verifyConsistencyChain_rejects_over_limit",
+    "Merci.Ledger.Soundness.verifyConsistencyChain_sound_extends",
+    "Merci.Ledger.Soundness.verifyConsistencyChain_preserves_receipt",
+    "Merci.Ledger.Soundness.splice_pow2_verifyConsistencyBits_complete",
+    "Merci.Ledger.Soundness.splice_pow2_verifyConsistencyBits_sound_extends",
+    "Merci.Ledger.Soundness.disk_commit_preserves_inclusion",
+    "Merci.Ledger.Soundness.sync_step_verifyConsistencyBits_and_inclusion",
+    "Merci.Ledger.Soundness.verifyAuditBundle_sound",
+    "Merci.Ledger.Soundness.verifyAuditBundle_complete",
+    "Merci.Ledger.Policy.noDuplicateSteps_iff_nodup",
+    "Merci.Ledger.Policy.evaluatePolicy_sound_passed",
+    "Merci.Ledger.Policy.evaluatePolicy_sound_required_steps",
+    "Merci.Ledger.Policy.evaluatePolicy_sound_pins",
+    "Merci.Ledger.Policy.evaluatePolicy_monotone",
+    "Merci.Ledger.Policy.verifyAndGateAuditBundle_rejects_missing_consistency",
+    "Merci.Ledger.Policy.verifyAndGateAuditBundle_sound",
+    "Merci.Ledger.Policy.verifyAndGateAuditBundle_complete",
+    "Merci.Ledger.Gossip.same_size_root_conflict_implies_distinct_logs",
+    "Merci.Ledger.Gossip.conflict_rejects_gossip",
+    "Merci.Ledger.Gossip.proof_endpoint_conflict_rejects_gossip",
+    "Merci.Ledger.Gossip.timelineLinked_all_pairs_extend",
+    "Merci.Ledger.Gossip.timelineLinked_preserves_all_receipts",
+    "Merci.Ledger.Gossip.auditGossipLinear_complete",
+    "Merci.Ledger.Gossip.fork_cannot_share_linked_timeline",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_sound_all_obligations",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_sound_distinct_runs",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_sound_uniform_subject",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_rejects_duplicate_run",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_monotone_tighten",
+    "Merci.Ledger.Quorum.verifyQuorumBundle_complete",
+]
+
+[suite.formal-base.lean_modules]
+roots = ["lean", "tests/formal"]
+all = true
+exclude = ["Aeneas", "Completion.Kernel"]
+toolchain = "leanprover/lean4:v4.31.0"
+boundary_policy = "proofs/formal-boundary.toml"
+theorems = [
+    "Merci.Correspondence.audit_iff",
+    "Merci.Correspondence.Piece.full_abstraction",
+    "Merci.Correspondence.Completion.preflight_iff",
+    "Merci.Correspondence.Capacity.Family.threshold_256",
+    "Merci.Provenance.Histories.full_abstraction",
+]
+
+[suite.formal-extraction]
+captures = ["completion"]
+
+[suite.formal-extraction.lean_modules]
+roots = ["lean", "tests/formal"]
+all = true
+exclude = ["Merci.Marcellus"]
+toolchain = "leanprover/lean4:v4.31.0"
+boundary_policy = "proofs/formal-boundary.toml"
+theorems = [
+    "Merci.Correspondence.RustAdapter.refinement",
+    "Merci.Correspondence.RustPreflight.charge_spec",
+]
+
+[[suite.formal-extraction.lean_modules.bind_externals]]
+source = "proofs/Completion/Kernel.lean"
+module = "Completion.Kernel"
+replace_import = { from = "Aeneas", to = "RustText" }
+bindings = [
+    { signature = "core.str.Str.len : Str → Result Std.Usize", target = "Merci.Correspondence.RustText.byteLen" },
+    { signature = "core.str.Str.is_empty : Str → Result Bool", target = "Merci.Correspondence.RustText.byteEmpty" },
+    { signature = "Str.Insts.CoreCmpPartialEqStr.eq : Str → Str → Result Bool", target = "Merci.Correspondence.RustText.byteEq" },
+]

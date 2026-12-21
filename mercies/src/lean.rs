@@ -13,6 +13,12 @@
 //!    it. Where several could, or none does, it is reported, never guessed.
 //! 2. [`graph::Graph::of`] turns that into a direct-import graph.
 //!
+//! Lean trees outside Lake, compiled with `lean -R`, are read by [`roots`]:
+//! the import closure of some modules below source roots, as one canonical
+//! topological order a compile can follow. Static proof-trust scanning for
+//! `sorry`, `axiom`, `unsafe`, compiler overrides, and kernel bypasses lives
+//! in [`trust`] and is enforced alongside import boundaries by [`policy`].
+//!
 //! Headers are read by [`header`], the one Lean header grammar here: a port
 //! of both of Lean 4.31's header readers that returns imports only where
 //! both read them alike, and refuses otherwise. Not by `lean --src-deps`,
@@ -40,6 +46,8 @@ pub mod lake;
 pub mod name;
 pub mod policy;
 pub mod quote;
+pub mod roots;
+pub mod trust;
 pub mod workspace;
 
 #[cfg(test)]

@@ -3,8 +3,8 @@
 use serde::Serialize;
 
 use super::{
-    CaptureManifest, LeanBoundarySpec, LeanBuildSpec, RustcTestSpec, VerifyError, VerifyManifest,
-    VerifySuite,
+    CaptureManifest, LeanBoundarySpec, LeanBuildSpec, LeanModulesSpec, RustcTestSpec, VerifyError,
+    VerifyManifest, VerifySuite,
 };
 
 /// The result of one configured check, without command output.
@@ -44,9 +44,18 @@ pub(super) enum Check<'a> {
     RustcTest(usize, &'a RustcTestSpec),
     Capture(&'a str),
     Lean(&'a LeanBuildSpec),
+    LeanModules(&'a LeanModulesSpec),
 }
 
 impl VerifySuite {
+    /// Returns the stable step identifiers for this suite in execution order.
+    #[must_use]
+    pub fn planned_steps(&self, captures: Option<&CaptureManifest>) -> Vec<String> {
+        self.checks(captures)
+            .map(|check| check.evidence(&self.name, StepOutcome::Executed).check)
+            .collect()
+    }
+
     pub(super) fn checks<'a>(
         &'a self,
         captures: Option<&'a CaptureManifest>,
@@ -88,6 +97,7 @@ impl VerifySuite {
             )
             .chain(missing)
             .chain(self.lean.as_ref().map(Check::Lean))
+            .chain(self.lean_modules.as_ref().map(Check::LeanModules))
     }
 }
 
@@ -142,6 +152,7 @@ impl Check<'_> {
             Self::RustcTest(i, _) => format!("rustc_test:{i}"),
             Self::Capture(name) => format!("capture:{name}"),
             Self::Lean(_) => "lean".into(),
+            Self::LeanModules(_) => "lean_modules".into(),
         };
         StepEvidence {
             suite: suite.into(),
@@ -201,7 +212,11 @@ pub(super) fn finish(
                 VerifyError::Io { .. } => true,
                 _ => false,
             };
-            let outcome = if skip_lean && matches!(check, Check::Lean(_) | Check::LeanBoundary(_)) {
+            let outcome = if skip_lean
+                && matches!(
+                    check,
+                    Check::Lean(_) | Check::LeanBoundary(_) | Check::LeanModules(_)
+                ) {
                 StepOutcome::Skipped
             } else if !failed && setup_failed {
                 failed = true;
@@ -420,5 +435,107 @@ subdir='Demo'
                 ("single", "capture:z", Blocked),
             ]
         );
+    }
+
+    #[test]
+    fn lean_modules_trace_rows_cover_skipped_and_blocked() {
+        let root = ScratchDir::create("trace-lean-modules", false).unwrap();
+        fs::write(
+            root.path().join("run.rs"),
+            "//! Fixture.\n#[test]\nfn ok() {}\n",
+        )
+        .unwrap();
+        let skipped_manifest = manifest(
+            r#"
+[suite.local]
+rustc_tests = [{ source = "run.rs" }]
+[suite.local.lean_modules]
+roots = ["lean"]
+all = true
+"#,
+        );
+        let (trace, result) = run_suites_traced(
+            &skipped_manifest,
+            &["local".into()],
+            root.path(),
+            &VerifyOptions {
+                skip_lean: true,
+                ..Default::default()
+            },
+        );
+        assert!(!result.unwrap()[0].lean_built);
+        assert_eq!(
+            serde_json::to_value(trace.steps).unwrap(),
+            serde_json::json!([
+                {"suite": "local", "check": "rustc_test:0", "outcome": "executed"},
+                {"suite": "local", "check": "lean_modules", "outcome": "skipped"}
+            ])
+        );
+
+        // An earlier failure blocks lean_modules without running it.
+        let blocked_manifest = manifest(
+            r#"
+[suite.local]
+hygiene = true
+[suite.local.lean_modules]
+roots = ["lean"]
+all = true
+"#,
+        );
+        let (trace, result) = run_suites_traced(
+            &blocked_manifest,
+            &["local".into()],
+            root.path(),
+            &VerifyOptions::default(),
+        );
+        assert!(matches!(result, Err(VerifyError::HygieneFailed { .. })));
+        assert_eq!(
+            rows(&trace.steps),
+            [
+                ("local", "hygiene", Failed),
+                ("local", "lean_modules", Blocked),
+            ]
+        );
+
+        // A lean_modules-only suite fails with --skip-lean while recording skipped + blocked.
+        let only_manifest = manifest(
+            r#"
+[suite.only.lean_modules]
+roots = ["lean"]
+all = true
+[suite.after]
+cargo_fmt = true
+"#,
+        );
+        let (trace, result) = run_suites_traced(
+            &only_manifest,
+            &["only".into(), "after".into()],
+            root.path(),
+            &VerifyOptions {
+                skip_lean: true,
+                ..Default::default()
+            },
+        );
+        assert!(matches!(result, Err(VerifyError::InvalidManifest(_))));
+        assert_eq!(
+            rows(&trace.steps),
+            [
+                ("only", "lean_modules", Skipped),
+                ("after", "cargo_fmt", Blocked),
+            ]
+        );
+    }
+
+    #[test]
+    fn check_budget_charges_lean_modules_rows() {
+        let big = "a".repeat(2048);
+        let suites = manifest(&format!(
+            "[suite.{big}.lean_modules]\nroots=['lean']\nall=true\n"
+        ));
+        let names = vec![big; 100];
+        assert!(matches!(
+            check_budget(&suites, &names, None),
+            Err(VerifyError::InvalidManifest(msg)) if msg.contains("trace budget")
+        ));
     }
 }

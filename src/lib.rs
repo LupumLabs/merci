@@ -9,11 +9,15 @@
 //!   lockfiles, source files, and doctests using `toml` and `syn`.
 //! - [`lean`] loads Lean 4 Lake workspaces without running Lean and checks
 //!   declarative direct-import boundary policies.
+//! - [`lean_build`] compiles Lean module sets in import order, several
+//!   modules at once, reporting the failure a serial compile would.
+//! - [`ledger`] maintains append-only RFC 8785 / RFC 9162 verification receipt
+//!   ledgers with offline inclusion and consistency proof verification.
 //! - [`titania`] implements RFC 8785 canonical JSON and RFC 9162 history-tree
 //!   commitments.
 //! - [`verify`] runs declarative repository verification suites (`proofs/verify.toml`)
 //!   combining Cargo checks, standalone `rustc --test`, hygiene, capture checks,
-//!   and hermetic Lean 4 Lake builds.
+//!   hermetic Lean 4 Lake builds, and Lake-less Lean module-set compiles.
 //!
 //! The `merci` binary pins project revisions (`pin`), runs configured checkers
 //! (`check`), checks Lean import policies (`lean`), runs declarative
@@ -28,6 +32,8 @@
 pub mod audit;
 pub mod capture;
 pub mod hygiene;
+pub mod lean_build;
+pub mod ledger;
 pub mod verify;
 
 pub use mercies::lean;

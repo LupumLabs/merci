@@ -262,6 +262,16 @@ button:hover, .button:hover { background: var(--tint); }
 .worse { color: var(--red); font-weight: 600; }
 .better { font-weight: 600; }
 .empty-runs { margin: 0; padding: 0.3rem 0.5rem; }
+.ledger-verify { border-top: 1px solid var(--faint); margin-top: 0.35rem; padding-top: 0.5rem; }
+.ledger-verify input[type="text"] { width: 18rem; font-family: var(--mono); font-size: 0.75rem; }
+.verify-badge { font-size: 0.75rem; font-weight: 600; margin-left: 0.35rem; }
+.verify-badge:empty { display: none; }
+.verify-badge.ok { color: var(--ink); }
+.verify-badge.warn { color: var(--muted); }
+.verify-badge.bad { color: var(--red); }
+.gossip-details { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.15rem; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.gossip-details:empty { display: none; }
+.gossip-details.worse { color: var(--red); }
 
 /* Search: matched units take a tint and a rule, matched text a deeper tint. */
 .unit.hit { background: var(--hit); box-shadow: inset 2px 0 0 var(--ink); }

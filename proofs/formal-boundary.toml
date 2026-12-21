@@ -1,0 +1,229 @@
+# Declarative import-boundary policy for MerCI's Lake-less formal Lean modules
+# (`lean/` and `tests/formal/`, plus the bound `Completion.Kernel` overlay).
+#
+# Enforced statically by `merci verify plan` and `merci verify run` before Lean
+# is invoked.
+
+forbid_dangling = true
+forbid_unread = true
+
+[[class]]
+name = "lean_core"
+origin = "core"
+
+[[class]]
+name = "batteries"
+origin = "package"
+packages = ["Batteries"]
+
+[[class]]
+name = "aeneas"
+origin = "package"
+packages = ["Aeneas"]
+
+[[class]]
+name = "generated_kernel"
+origin = "workspace"
+generated = true
+
+[[class]]
+name = "core_theory"
+origin = "workspace"
+prefixes = ["Merci.Correspondence"]
+
+[[class]]
+name = "ledger_theory"
+origin = "workspace"
+prefixes = ["Merci.Ledger"]
+
+[[class]]
+name = "rust_text"
+origin = "workspace"
+modules = ["RustText"]
+
+[[class]]
+name = "rust_bridge"
+origin = "workspace"
+modules = [
+    "CheckedCost",
+    "RustFold",
+    "RustPreflight",
+    "RustRecords",
+    "RustCharges",
+    "RustCompare",
+    "RustIndex",
+    "RustSlots",
+    "RustAdapter",
+]
+
+[[class]]
+name = "formal_experiments"
+origin = "workspace"
+generated = false
+exclude_prefixes = ["Merci.Correspondence", "Merci.Ledger"]
+exclude_modules = [
+    "RustText",
+    "CheckedCost",
+    "RustFold",
+    "RustPreflight",
+    "RustRecords",
+    "RustCharges",
+    "RustCompare",
+    "RustIndex",
+    "RustSlots",
+    "RustAdapter",
+]
+
+# Aeneas-generated modules may import only the minimal RustText model, Aeneas,
+# and Lean core (never hand-written proofs or experiments).
+[[lane]]
+name = "generated_kernel"
+origin = "workspace"
+generated = true
+allows = ["rust_text", "aeneas", "lean_core"]
+
+# Core correspondence theory (`lean/Merci/Correspondence/*`) stays isolated from
+# formal experiments, Rust extraction bridge modules, generated code, and Aeneas.
+[[lane]]
+name = "core_theory"
+origin = "workspace"
+prefixes = ["Merci.Correspondence"]
+allows = ["core_theory", "batteries", "lean_core"]
+
+# Receipt and ledger protocol theory (`lean/Merci/Ledger/*`) depends solely on
+# Lean 4 core (no Batteries, Aeneas, experiments, or generated extraction code).
+[[lane]]
+name = "ledger_theory"
+origin = "workspace"
+prefixes = ["Merci.Ledger"]
+allows = ["ledger_theory", "lean_core"]
+
+# The minimal Rust UTF-8 text model depends only on Aeneas and Lean core.
+[[lane]]
+name = "rust_text"
+origin = "workspace"
+modules = ["RustText"]
+allows = ["aeneas", "lean_core"]
+
+# Extraction bridge modules connect the generated Rust kernel to the base theory.
+[[lane]]
+name = "rust_bridge"
+origin = "workspace"
+modules = [
+    "CheckedCost",
+    "RustFold",
+    "RustPreflight",
+    "RustRecords",
+    "RustCharges",
+    "RustCompare",
+    "RustIndex",
+    "RustSlots",
+    "RustAdapter",
+]
+allows = [
+    "core_theory",
+    "formal_experiments",
+    "rust_text",
+    "rust_bridge",
+    "generated_kernel",
+    "aeneas",
+    "batteries",
+    "lean_core",
+]
+
+# All remaining hand-written formal experiments stay independent of Aeneas and
+# generated extraction artifacts.
+[[lane]]
+name = "formal_experiments"
+origin = "workspace"
+allows = ["core_theory", "formal_experiments", "batteries", "lean_core"]
+
+[[no_path]]
+name = "core_isolated_from_generated"
+[no_path.from]
+origin = "workspace"
+prefixes = ["Merci.Correspondence"]
+[no_path.to]
+origin = "workspace"
+generated = true
+[no_path.stop_at]
+origin = "package"
+packages = ["Batteries"]
+
+[[no_path]]
+name = "experiments_isolated_from_generated"
+[no_path.from]
+origin = "workspace"
+generated = false
+exclude_prefixes = ["Merci.Correspondence", "Merci.Ledger"]
+exclude_modules = [
+    "RustText",
+    "CheckedCost",
+    "RustFold",
+    "RustPreflight",
+    "RustRecords",
+    "RustCharges",
+    "RustCompare",
+    "RustIndex",
+    "RustSlots",
+    "RustAdapter",
+]
+[no_path.to]
+origin = "workspace"
+generated = true
+[no_path.stop_at]
+origin = "package"
+packages = ["Batteries"]
+
+[[no_path]]
+name = "core_isolated_from_aeneas"
+[no_path.from]
+origin = "workspace"
+prefixes = ["Merci.Correspondence"]
+[no_path.to]
+origin = "package"
+packages = ["Aeneas"]
+[no_path.stop_at]
+origin = "package"
+packages = ["Batteries"]
+
+[[no_path]]
+name = "ledger_isolated_from_generated"
+[no_path.from]
+origin = "workspace"
+prefixes = ["Merci.Ledger"]
+[no_path.to]
+origin = "workspace"
+generated = true
+
+[[no_path]]
+name = "ledger_isolated_from_aeneas"
+[no_path.from]
+origin = "workspace"
+prefixes = ["Merci.Ledger"]
+[no_path.to]
+origin = "package"
+packages = ["Aeneas"]
+
+[[no_path]]
+name = "ledger_isolated_from_batteries"
+[no_path.from]
+origin = "workspace"
+prefixes = ["Merci.Ledger"]
+[no_path.to]
+origin = "package"
+packages = ["Batteries"]
+
+# Static proof-trust audit: every checked formal module (including the bound
+# `Completion.Kernel` overlay after `bind_externals`) must be free of
+# incomplete proofs, unverified axioms, unsafe/opaque definitions, compiler
+# overrides, kernel bypasses, and metaprogramming hooks.
+[trust]
+forbid_sorry = true
+forbid_axiom = true
+forbid_opaque = true
+forbid_unsafe = true
+forbid_native_decide = true
+forbid_runtime_override = true
+forbid_skip_kernel = true
+forbid_metaprogram = true

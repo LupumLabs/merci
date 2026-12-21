@@ -40,8 +40,11 @@ cargo test --locked -p merci --test composition --test fragments --test capacity
 
 The test harness ([formal_lean.rs](../formal_lean.rs)) compiles the bundled
 model and its soundness theorem into temporary storage, checks the experiments
-with warnings as errors and prints axiom dependencies. The caller supplies the
-trusted compiler and library. These experiments add no evidence to a project.
+with warnings as errors and prints axiom dependencies. Modules compile in the
+import order MerCI reads from their headers, several at once, so no list is
+kept by hand; a test that needs no Lean checks that every experiment on disk
+is in that order. The caller supplies the trusted compiler and library. These
+experiments add no evidence to a project.
 
 ### Replay the Rust extraction
 

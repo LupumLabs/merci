@@ -1,10 +1,10 @@
 [package]
 name = "mercies"
-version = "0.2.1"
+version = "0.3.0"
 build = false
 edition = "2024"
 rust-version = "1.98"
-description = "Static Lean 4 Lake workspace loader and direct-import boundary policy checker"
+description = "Static Lean 4 workspace loader, direct-import boundary checker, and proof-trust auditor"
 license.workspace = true
 repository = "https://github.com/LupumLabs/merci"
 homepage = "https://lupum.io"
@@ -25,6 +25,9 @@ serde_json = "1"
 toml = { version = "1.1.4", default-features = false, features = ["std", "serde", "parse"] }
 # A stand-in is bound to the SHA-256 of the lakefile.lean it replaces.
 sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", default-features = false, features = ["dir", "fs"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

@@ -1,27 +1,36 @@
-//! The direct-import graph of a loaded workspace.
+//! The direct-import graph of a loaded Lean workspace or Lake-less [`ModuleSet`].
 //!
-//! Nodes are workspace modules, loose files, and the package and toolchain
-//! modules imports reach. Edges are resolved imports, deduplicated, in name
-//! order; the implicit `import Init` is not an edge. A package module's
-//! edges are the imports its header declares, read and resolved as the
-//! workspace's are, so a path that leaves the workspace through a package
-//! and comes back is in the graph. A package module whose header was
-//! refused is [`Graph::unread`]: its imports are unknown, and a rule that
-//! walks through it cannot be decided there. A toolchain module has no
-//! out-edges: the toolchain was built before any workspace and imports
-//! nothing of it. Imports that do not resolve to one module are kept apart
-//! as [`Dangling`] facts.
+//! For a Lake [`Workspace`] ([`Graph::of`]), nodes are workspace modules, loose
+//! files, and the package and toolchain modules imports reach. Edges are
+//! resolved imports, deduplicated, in name order; the implicit `import Init` is
+//! not an edge. A package module's edges are the imports its header declares,
+//! read and resolved as the workspace's are, so a path that leaves the
+//! workspace through a package and comes back is in the graph. A package module
+//! whose header was refused is [`Graph::unread`]: its imports are unknown, and
+//! a rule that walks through it cannot be decided there. A toolchain module has
+//! no out-edges: the toolchain was built before any workspace and imports
+//! nothing of it. Imports that do not resolve to one module are kept apart as
+//! [`Dangling`] facts.
 //!
-//! A graph also keeps what a policy bound to it must agree with: the
-//! packages its manifest pins, those read through stand-ins, and the modules
-//! its libraries present as entry points. A graph is built only from a
-//! [`Workspace`], so these always describe the tree its nodes came from.
+//! For a Lake-less [`ModuleSet`] ([`Graph::of_module_set`]), compiled members
+//! become [`Origin::Workspace`] nodes with parsed Aeneas provenance, exact
+//! toolchain namespaces become [`Origin::Core`] leaves, and all other external
+//! imports become opaque [`Origin::Package`] leaves whose outgoing edges are
+//! unknown ([`Graph::has_opaque_packages`] is `true`). Any deferred imports
+//! become [`Dangling`] facts, and insertions are charged to a fresh graph
+//! budget ([`MAX_INDEXED`](super::workspace::MAX_INDEXED) entries,
+//! [`MAX_INDEX_BYTES`](super::workspace::MAX_INDEX_BYTES) bytes).
 //!
-//! Every insertion into a table of the graph is charged to the budget its
-//! workspace's load left, so the load and its graph together hold at most
+//! A graph also keeps what a policy bound to it must agree with: the packages
+//! its manifest pins (or external package roots for a [`ModuleSet`]), those
+//! read through stand-ins, and the entry-point anchors.
+//!
+//! Every insertion into a table of the graph is charged to the budget (the
+//! workspace's remaining budget for [`Graph::of`], or a fresh budget for
+//! [`Graph::of_module_set`]), so it holds at most
 //! [`MAX_INDEXED`](super::workspace::MAX_INDEXED) entries of
-//! [`MAX_INDEX_BYTES`](super::workspace::MAX_INDEX_BYTES). A resolution is held once
-//! per imported name, and each dangling edge shares it.
+//! [`MAX_INDEX_BYTES`](super::workspace::MAX_INDEX_BYTES). A resolution is held
+//! once per imported name, and each dangling edge shares it.
 
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -29,11 +38,34 @@ use std::{
 };
 
 use super::{
-    aeneas::Emission,
+    aeneas::{self, Emission},
+    lake::fold,
     name::ModuleName,
     quote::{DETAIL, quote},
-    workspace::{LoadError, Origin, Resolution, Workspace},
+    roots::ModuleSet,
+    workspace::{Budget, LoadError, Origin, Resolution, TOOLCHAIN, Workspace},
 };
+
+/// Whether `root` exactly matches a Lean toolchain top-level module namespace
+/// (`Init`, `Std`, `Lean`, `Lake`, ...).
+#[must_use]
+pub fn is_toolchain_root(root: &str) -> bool {
+    TOOLCHAIN
+        .iter()
+        .flat_map(|(_, names)| names.iter().copied())
+        .any(|name| name == root)
+}
+
+/// Whether `root` matches a Lean toolchain top-level module namespace under
+/// case folding ([`fold`]).
+#[must_use]
+pub fn is_toolchain_root_folded(root: &str) -> bool {
+    let folded = fold(root);
+    TOOLCHAIN
+        .iter()
+        .flat_map(|(_, names)| names.iter().copied())
+        .any(|name| fold(name) == folded)
+}
 
 /// A node's index in the graph that issued it: meaningful to that graph
 /// alone. Another graph answers nothing for an id beyond its nodes and, for
@@ -199,6 +231,7 @@ pub struct Graph {
     stood_in: BTreeSet<String>,
     anchors: BTreeSet<ModuleName>,
     unread: BTreeSet<NodeId>,
+    opaque_packages: bool,
 }
 
 impl Graph {
@@ -325,6 +358,128 @@ impl Graph {
         dangling.dedup();
         graph.dangling = dangling;
         Ok(graph)
+    }
+
+    /// Builds the direct-import graph of a Lake-less [`ModuleSet`], with
+    /// optional entry-point `anchors` (for `from_anchors` / `allow_anchors`
+    /// policy rules).
+    ///
+    /// Compiled members become [`Origin::Workspace`] nodes with Aeneas
+    /// provenance parsed from each member's text. External imports become
+    /// [`Origin::Core`] (for Lean toolchain roots) or opaque
+    /// [`Origin::Package`] leaf nodes whose outgoing imports are unknown
+    /// ([`Graph::has_opaque_packages`] is `true`), so [`super::policy::Policy::check`]
+    /// fails closed when a rule depends on edges leaving an external package.
+    /// Any deferred imports recorded in `set` become [`Dangling`] facts.
+    ///
+    /// # Errors
+    ///
+    /// [`LoadError::TooLarge`] when the graph would exceed
+    /// [`MAX_INDEXED`](super::workspace::MAX_INDEXED) entries or
+    /// [`MAX_INDEX_BYTES`](super::workspace::MAX_INDEX_BYTES).
+    pub fn of_module_set(
+        set: &ModuleSet,
+        anchors: &BTreeSet<ModuleName>,
+    ) -> Result<Self, LoadError> {
+        let mut budget = Budget::default();
+        let mut held = |bytes: usize, at: &str| budget.hold(1, bytes, at);
+        let mut graph = Self {
+            opaque_packages: true,
+            ..Self::default()
+        };
+
+        for anchor in anchors {
+            held(anchor.as_str().len(), anchor.as_str())?;
+            let _ = graph.anchors.insert(anchor.clone());
+        }
+
+        // Insert workspace modules in deterministic name order (matching `Graph::of`).
+        let mut by_name: BTreeMap<&ModuleName, usize> = BTreeMap::new();
+        for (idx, member) in set.members().iter().enumerate() {
+            let _ = by_name.insert(member.name(), idx);
+        }
+        for (&name, &idx) in &by_name {
+            let member = &set.members()[idx];
+            let provenance = aeneas::provenance(member.text()).map(Rc::new);
+            let prov_bytes = provenance
+                .as_ref()
+                .map_or(0, |emission| emission.to_string().len());
+            held(2 * name.as_str().len() + prov_bytes, name.as_str())?;
+            let _ = graph.push(Node::Module {
+                name: name.clone(),
+                origin: Origin::Workspace,
+                provenance,
+            });
+        }
+
+        // Insert external modules in deterministic name order. Only exact
+        // toolchain namespace spellings are classified as `Origin::Core`;
+        // callers executing Lean must still verify those artifacts come from
+        // the pinned sysroot rather than a host package directory.
+        let external: BTreeSet<&ModuleName> = set.external().into_iter().collect();
+        for ext in external {
+            let origin = if is_toolchain_root(ext.root()) {
+                Origin::Core
+            } else {
+                let pkg = ext.root();
+                if !graph.packages.contains(pkg) {
+                    held(pkg.len(), pkg)?;
+                    let _ = graph.packages.insert(pkg.to_owned());
+                }
+                Origin::Package(pkg.to_owned())
+            };
+            held(2 * ext.as_str().len(), ext.as_str())?;
+            let _ = graph.push(Node::Module {
+                name: ext.clone(),
+                origin,
+                provenance: None,
+            });
+        }
+
+        let unknown = Rc::new(Resolution::Unknown);
+        let mut dangling = Vec::new();
+        for (&name, &idx) in &by_name {
+            let member = &set.members()[idx];
+            let from = graph.names[name];
+            let mut targets = BTreeSet::new();
+            for &dep_id in member.imports() {
+                let dep = &set.members()[dep_id.index()];
+                let to = graph.names[dep.name()];
+                if targets.insert(to) {
+                    held(size_of::<NodeId>(), dep.name().as_str())?;
+                }
+            }
+            for ext in member.external() {
+                let to = graph.names[ext];
+                if targets.insert(to) {
+                    held(size_of::<NodeId>(), ext.as_str())?;
+                }
+            }
+            for deferred in member.deferred() {
+                held(deferred.as_str().len(), deferred.as_str())?;
+                dangling.push(Dangling {
+                    from,
+                    module: deferred.clone(),
+                    resolution: Rc::clone(&unknown),
+                });
+            }
+            if let Some(out) = graph.out.get_mut(from.index()) {
+                *out = targets.into_iter().collect();
+            }
+        }
+        dangling.sort();
+        dangling.dedup();
+        graph.dangling = dangling;
+        Ok(graph)
+    }
+
+    /// Whether external [`Origin::Package`] nodes in this graph are opaque
+    /// leaves whose outgoing imports were not read (true for graphs built with
+    /// [`Graph::of_module_set`], false for Lake workspaces built with
+    /// [`Graph::of`]).
+    #[must_use]
+    pub const fn has_opaque_packages(&self) -> bool {
+        self.opaque_packages
     }
 
     /// The packages the manifest pins, by name.

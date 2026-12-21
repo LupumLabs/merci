@@ -214,7 +214,7 @@ const OVERRIDES: &str = "package-overrides.json";
 
 /// The toolchain's source roots below its `src/lean`, each with the root
 /// names its libraries claim there.
-const TOOLCHAIN: [(&str, &[&str]); 2] = [
+pub(super) const TOOLCHAIN: [(&str, &[&str]); 2] = [
     (
         "",
         &["Init", "Lean", "Leanc", "LeanChecker", "LeanIR", "Std"],
@@ -653,7 +653,7 @@ fn rel(dir: &RelDir) -> &str {
 }
 
 /// `dir/name`: `name` below the root, `dir` itself for an empty name.
-fn join(dir: &str, name: &str) -> String {
+pub(super) fn join(dir: &str, name: &str) -> String {
     match (dir, name) {
         ("", _) => name.to_owned(),
         (_, "") => dir.to_owned(),
@@ -720,7 +720,7 @@ fn module_path(dir: &str, module: &ModuleName) -> String {
 
 /// `error`, which an opener or a [`Files`] reported relative to `dir`, with
 /// its path below `dir`.
-fn rerooted(error: LoadError, dir: &str) -> LoadError {
+pub(super) fn rerooted(error: LoadError, dir: &str) -> LoadError {
     let under = |path: PathBuf| {
         if path.as_os_str().is_empty() {
             PathBuf::from(dir)
@@ -781,7 +781,12 @@ pub(super) struct Budget {
 impl Budget {
     /// Reads the file at `at` whole, charging it against [`MAX_FILES`] and
     /// [`MAX_TOTAL`].
-    fn read(&mut self, files: &impl Files, at: &str, limit: u64) -> Result<Vec<u8>, LoadError> {
+    pub(super) fn read(
+        &mut self,
+        files: &impl Files,
+        at: &str,
+        limit: u64,
+    ) -> Result<Vec<u8>, LoadError> {
         self.files += 1;
         if self.files > MAX_FILES {
             return Err(LoadError::TooLarge(PathBuf::from(at)));
@@ -801,6 +806,12 @@ impl Budget {
             return Err(LoadError::TooLarge(PathBuf::from(at)));
         }
         Ok(())
+    }
+
+    /// The entries and bytes held so far.
+    #[cfg(test)]
+    pub(super) const fn held(&self) -> (usize, u64) {
+        (self.held, self.held_bytes)
     }
 
     /// The one charge for every insertion into a snapshot, an index, a
@@ -1085,15 +1096,16 @@ fn read_source(
     relative: &str,
     shown: String,
     budget: &mut Budget,
-) -> Result<Source, LoadError> {
+) -> Result<(Source, String), LoadError> {
     let bytes = budget.read(files, relative, MAX_SOURCE)?;
     // Relative to its reader, as every error a reader's caller reroots.
     let text = String::from_utf8(bytes).map_err(|_| LoadError::NotUtf8(PathBuf::from(relative)))?;
-    Ok(Source {
+    let source = Source {
         path: shown,
         header: Header::parse(&text),
         provenance: aeneas::provenance(&text).map(Rc::new),
-    })
+    };
+    Ok((source, text))
 }
 
 /// The configuration file Lake loads for `package`, below the packages
@@ -1476,13 +1488,16 @@ fn folded_name(lakefile: &Lakefile, src: &RelDir, components: &[&str]) -> Option
 }
 
 /// Reads each found file once, as the modules libraries claim it as or as
-/// a loose file: what [`Workspace::load`] keeps of the walk.
+/// a loose file: what [`Workspace::load`] keeps of the walk. When
+/// `retain_texts` is `Some`, each claimed workspace module's exact loaded UTF-8
+/// text is moved into the map without re-reading or cloning.
 fn read_sources(
     files: &impl Files,
     lakefile: &Lakefile,
     sources: &BTreeSet<&RelDir>,
     found: Vec<String>,
     budget: &mut Budget,
+    mut retain_texts: Option<&mut BTreeMap<ModuleName, String>>,
 ) -> Result<(Modules, Loose), LoadError> {
     let mut modules: Modules = BTreeMap::new();
     let mut loose = BTreeMap::new();
@@ -1510,7 +1525,7 @@ fn read_sources(
                 Err(_) => {}
             }
         }
-        let source = read_source(files, &relative, relative.clone(), budget)?;
+        let (source, text) = read_source(files, &relative, relative.clone(), budget)?;
         let Some(module) = named else {
             let _ = loose.insert(relative, source);
             continue;
@@ -1521,6 +1536,9 @@ fn read_sources(
         if let Some(other) = modules.get(&module) {
             let paths = [other.path.as_str(), relative.as_str()].map(PathBuf::from);
             return Err(LoadError::Ambiguous(module, Vec::from(paths)));
+        }
+        if let Some(texts) = retain_texts.as_deref_mut() {
+            let _ = texts.insert(module.clone(), text);
         }
         let _ = modules.insert(module, source);
     }
@@ -1581,6 +1599,39 @@ impl Workspace {
         packages: impl FnOnce(&str) -> Result<P, LoadError>,
         toolchain: &impl Files,
         stand_ins: &BTreeMap<String, StandIn>,
+    ) -> Result<Self, LoadError> {
+        Self::load_inner(files, packages, toolchain, stand_ins, None)
+    }
+
+    /// Loads the workspace identically to [`Workspace::load`], also returning
+    /// the exact UTF-8 source text read for each claimed workspace module so
+    /// downstream static audits (such as `[trust]` policy evaluation) inspect
+    /// the first-pass bytes without re-reading.
+    ///
+    /// Every file is still read once under [`MAX_SOURCE`] and [`MAX_TOTAL`];
+    /// loose `.lean` files and package modules are not retained in the returned
+    /// map.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same [`LoadError`] variants as [`Workspace::load`].
+    pub fn load_with_sources<P: Files>(
+        files: &impl Files,
+        packages: impl FnOnce(&str) -> Result<P, LoadError>,
+        toolchain: &impl Files,
+        stand_ins: &BTreeMap<String, StandIn>,
+    ) -> Result<(Self, BTreeMap<ModuleName, String>), LoadError> {
+        let mut texts = BTreeMap::new();
+        let workspace = Self::load_inner(files, packages, toolchain, stand_ins, Some(&mut texts))?;
+        Ok((workspace, texts))
+    }
+
+    fn load_inner<P: Files>(
+        files: &impl Files,
+        packages: impl FnOnce(&str) -> Result<P, LoadError>,
+        toolchain: &impl Files,
+        stand_ins: &BTreeMap<String, StandIn>,
+        retain_texts: Option<&mut BTreeMap<ModuleName, String>>,
     ) -> Result<Self, LoadError> {
         let mut budget = Budget::default();
         // One snapshot of the workspace answers every lookup below; Lake
@@ -1665,7 +1716,8 @@ impl Workspace {
         }
         let (toolchain_roots, toolchain_index) = toolchain_roots(toolchain, &mut budget)?;
         roots.extend(toolchain_roots);
-        let (modules, loose) = read_sources(files, &lakefile, &sources, found, &mut budget)?;
+        let (modules, loose) =
+            read_sources(files, &lakefile, &sources, found, &mut budget, retain_texts)?;
         let mut workspace = Self {
             lakefile,
             manifest,
@@ -1852,7 +1904,7 @@ impl Workspace {
                 (&resolution, file, opened)
             {
                 let shown = join(LAKE_DIR, &path);
-                let source = read_source(files, &path, shown, budget)
+                let (source, _) = read_source(files, &path, shown, budget)
                     .map_err(|error| rerooted(error, LAKE_DIR))?;
                 if let Ok(header) = &source.header {
                     pending.extend(header.imports().iter().cloned());
@@ -2030,5 +2082,101 @@ mod tests {
         index.insert("a/b/c.lean".to_owned(), &mut budget).unwrap();
         assert_eq!(index.get("A/B/C.LEAN"), ["a/b/C.lean", "a/b/c.lean"]);
         assert_eq!(budget.held, 2);
+    }
+
+    #[test]
+    fn load_with_sources_reads_each_workspace_module_once() {
+        use std::cell::RefCell;
+
+        use super::super::{
+            graph::Graph,
+            policy::Policy,
+            tests::{Entry, Tree},
+        };
+
+        struct CountingFiles {
+            inner: Tree,
+            reads: RefCell<BTreeMap<String, usize>>,
+        }
+
+        impl Files for CountingFiles {
+            fn list(&self, dir: &str, limit: usize) -> Result<Vec<(OsString, Kind)>, LoadError> {
+                self.inner.list(dir, limit)
+            }
+
+            fn read(&self, path: &str, max: u64) -> Result<Vec<u8>, LoadError> {
+                *self.reads.borrow_mut().entry(path.to_owned()).or_insert(0) += 1;
+                self.inner.read(path, max)
+            }
+        }
+
+        let mut ws_tree = Tree::default();
+        ws_tree.insert(
+            "lakefile.toml",
+            Entry::File(b"name = \"demo\"\n[[lean_lib]]\nname = \"Demo\"\n".to_vec()),
+        );
+        ws_tree.insert(
+            "lake-manifest.json",
+            Entry::File(
+                br#"{"version":"1.1.0","packagesDir":".lake/packages","packages":[]}"#.to_vec(),
+            ),
+        );
+        ws_tree.insert(
+            "Demo/Clean.lean",
+            Entry::File(b"theorem ok : True := trivial\n".to_vec()),
+        );
+        ws_tree.insert(
+            "Demo/Bad.lean",
+            Entry::File(b"theorem bad : True := by sorry\n".to_vec()),
+        );
+        // Loose file not claimed by `Demo`: read once for header, not retained in `texts`.
+        ws_tree.insert(
+            "Scratch.lean",
+            Entry::File(b"theorem loose : True := by sorry\n".to_vec()),
+        );
+
+        let mut tc = Tree::default();
+        tc.insert("Init.lean", Entry::File(b"prelude\n".to_vec()));
+        tc.insert("lake/Lake.lean", Entry::File(b"import Init\n".to_vec()));
+
+        let counted = CountingFiles {
+            inner: ws_tree,
+            reads: RefCell::new(BTreeMap::new()),
+        };
+        let (workspace, texts) = Workspace::load_with_sources(
+            &counted,
+            |_| -> Result<Tree, LoadError> { Ok(Tree::default()) },
+            &tc,
+            &BTreeMap::new(),
+        )
+        .unwrap();
+
+        // Every file read during load was read literally once.
+        let reads = counted.reads.borrow();
+        assert_eq!(reads.get("Demo/Clean.lean"), Some(&1));
+        assert_eq!(reads.get("Demo/Bad.lean"), Some(&1));
+        assert_eq!(reads.get("Scratch.lean"), Some(&1));
+        // Only claimed workspace modules are retained in `texts`.
+        assert_eq!(texts.len(), 2);
+        assert!(texts.contains_key(&ModuleName::new("Demo.Clean").unwrap()));
+        assert!(texts.contains_key(&ModuleName::new("Demo.Bad").unwrap()));
+
+        // Policy evaluation uses the exact first-pass bytes with zero re-reads.
+        let policy = Policy::parse("[trust]\nforbid_sorry = true\n").unwrap();
+        let graph = Graph::of(&workspace).unwrap();
+        let report = policy.check_sources_bounded(
+            &graph,
+            workspace.modules().iter().map(|(name, src)| {
+                (
+                    name,
+                    src.path.as_str(),
+                    Ok(std::borrow::Cow::Borrowed(texts[name].as_str())),
+                )
+            }),
+            16,
+        );
+        assert_eq!(report.trust_checked, 2);
+        assert_eq!(report.total_violations, 1);
+        assert!(report.violations[0].to_string().contains("Demo.Bad"));
     }
 }

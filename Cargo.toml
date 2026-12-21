@@ -10,13 +10,13 @@ wills = "0.1.1"
 
 [package]
 name = "merci"
-version = "0.2.1"
+version = "0.3.0"
 # No build script, ever: consumers digest-pin or audit this crate's source, and
 # an auto-detected build.rs would execute at build time outside that surface.
 build = false
 edition = "2024"
 rust-version = "1.98"
-description = "Proof-oriented CI, project auditing, pinned checking, and evidence recording"
+description = "Proof-oriented CI, Lean 4 boundary auditing, and RFC 9162 receipt ledgers for Rust and Lean"
 license.workspace = true
 repository = "https://github.com/LupumLabs/merci"
 homepage = "https://lupum.io"
@@ -24,7 +24,7 @@ readme = "README.md"
 keywords = ["formal-methods", "assurance", "audit", "static-analysis", "lean"]
 categories = ["development-tools", "development-tools::testing"]
 # Evidence projects and companion packages stay in their own directories.
-include = ["/Cargo.toml", "/README.md", "/LICENSE", "/src"]
+include = ["/Cargo.toml", "/README.md", "/CHANGELOG.md", "/LICENSE", "/src"]
 
 # Rustdoc skips the binary so `merci` does not collide with the library docs.
 [[bin]]
@@ -33,7 +33,7 @@ path = "src/bin/merci/main.rs"
 doc = false
 
 [dependencies]
-mercies = { path = "mercies", version = "0.2.1" }
+mercies = { path = "mercies", version = "0.3.0" }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -45,7 +45,7 @@ toml = { version = "1.1.4", default-features = false, features = ["std", "serde"
 wills.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["process"] }
+nix = { version = "0.31", default-features = false, features = ["dir", "fs", "process", "user"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std", "bit-set"] }

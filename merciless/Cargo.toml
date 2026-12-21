@@ -1,6 +1,6 @@
 [package]
 name = "merciless"
-version = "0.1.0"
+version = "0.1.1"
 build = false
 edition = "2024"
 rust-version = "1.98"
@@ -20,7 +20,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-merci = { path = "..", version = "0.2.1" }
+merci = { path = "..", version = "0.3.0" }
 wills.workspace = true
 serde_json = "1"
 

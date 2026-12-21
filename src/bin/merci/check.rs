@@ -5,16 +5,23 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Read};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use merci::lean::{
+    host::HostFiles,
+    name::ModuleName,
+    roots::{MemberId, ModuleSet, SetError, SourceRoots},
+};
+use merci::lean_build::{self, Compiler, Options as BuildOptions, Unit};
 use wills::{
     AXIOM_CEILING, Artifact, Check, Configuration, ConfigurationId, Declaration, Evidence,
     KaniCheck, LEAN_ROOT, LeanCheck, LeanModule, Outcome, PointerWidth, Project, RECORD_SCHEMA,
     Record, RelPath, Revision, Sha256, SorrySite, ToolPin, TranslationCheck, Workspace,
-    aeneas_refusal, kani_summary, lean_axiom_probe, lean_axioms, lean_graph, lean_imports,
-    lean_messages, lean_unfinished,
+    aeneas_refusal, kani_summary, lean_axiom_probe, lean_axioms, lean_graph, lean_messages,
+    lean_unfinished,
     less::{mentioned_in, source_words, word_counts, written_in},
     workspace::read_bounded,
 };
@@ -72,11 +79,15 @@ fn write_under(root: &Path, path: &RelPath, bytes: &[u8]) -> Result<PathBuf, Str
 }
 
 fn tail(text: &str, lines: usize) -> String {
-    let all: Vec<&str> = text
+    // From the end, so memory follows the lines kept, not the output.
+    let mut kept: Vec<&str> = text
         .lines()
+        .rev()
         .filter(|line| !line.trim().is_empty())
+        .take(lines)
         .collect();
-    all[all.len().saturating_sub(lines)..].join("\n")
+    kept.reverse();
+    kept.join("\n")
 }
 
 /// Verified ambient Kani toolchain matching a pinned configuration.
@@ -666,11 +677,11 @@ fn preflight_lean_external_imports(
     // Outputs of selected translations are left to the producer in both
     // `--write-generated` and comparison modes so preflight never blocks on
     // missing, invalid, or obsolete destination files before the producer runs.
-    let mut produced_files = BTreeSet::new();
+    let mut produced = BTreeSet::new();
     for evidence in selected {
         if let Check::Translation(translation) = &evidence.check {
             for module in translation.outputs() {
-                produced_files.insert(module.file());
+                produced.insert(module_name(&module)?);
             }
         }
     }
@@ -678,17 +689,21 @@ fn preflight_lean_external_imports(
     let mut has_produced_lean_output = false;
     for evidence in selected {
         if let Check::Lean(lean) = &evidence.check {
-            let mut readable = Vec::new();
-            for module in &lean.modules {
-                if produced_files.contains(&module.file()) {
-                    has_produced_lean_output = true;
-                } else {
-                    readable.push(module.clone());
-                }
-            }
-            if !readable.is_empty() {
-                external.extend(external_imports(lean_root, &readable)?);
-            }
+            let names = lean
+                .modules
+                .iter()
+                .map(module_name)
+                .collect::<Result<Vec<_>, _>>()?;
+            has_produced_lean_output |= names.iter().any(|name| produced.contains(name));
+            let set = lean_closure(lean_root, &names, &produced)
+                .map_err(|error| error.to_string())
+                .and_then(|set| require_listed_closure(&set, &names).map(|()| set))
+                .map_err(|error| format!("{}: {error}", evidence.id.as_str()))?;
+            external.extend(
+                set.external()
+                    .into_iter()
+                    .map(|name| name.as_str().to_owned()),
+            );
         }
     }
     if has_produced_lean_output && has_lean_library {
@@ -1106,71 +1121,92 @@ impl Context<'_> {
             search,
             tools,
         } = self.verify_lean_tools(self.configuration(evidence))?;
-        let external = external_imports(&self.workspace.root().join(LEAN_ROOT), &lean.modules)?;
-        verify_external_imports_in_search_path(&search, &external)?;
-        verify_host_builds_fresh(&host, &external)?;
-
         let sources = self.workspace.root().join(LEAN_ROOT);
-        let oleans = scratch.join("oleans");
-        let search = format!("{}:{search}", oleans.display());
-        let mut sorry = Vec::new();
-        for module in &lean.modules {
-            let file = module.file();
-            let olean = oleans.join(file.replace(".lean", ".olean"));
-            fs::create_dir_all(olean.parent().expect("module directory"))
-                .map_err(|error| error.to_string())?;
-            let ran = exec::run(
-                Command::new(&binary)
-                    .arg(format!("--root={}", sources.display()))
-                    .arg("-o")
-                    .arg(&olean)
-                    .arg("-i")
-                    .arg(olean.with_extension("ilean"))
-                    .arg(&file)
-                    .env("LEAN_PATH", &search)
-                    .current_dir(&sources),
-                None,
-                PROVE,
-            )?;
-            let text = ran.text();
-            let messages = lean_messages(&text, &file);
-            if !ran.status.success()
-                || messages
-                    .iter()
-                    .any(|message| message.severity == wills::Severity::Error)
-            {
-                let errors: Vec<String> = messages
-                    .iter()
-                    .filter(|message| message.severity == wills::Severity::Error)
-                    .map(|message| {
-                        format!(
-                            "{file}:{}:{}: {}",
-                            message.line, message.column, message.text
-                        )
-                    })
-                    .collect();
-                let diagnostic = if errors.is_empty() {
-                    tail(&text, 20)
-                } else {
-                    errors.join("\n")
-                };
+        // Producers have run: every listed module is read now. A list the
+        // sources do not support fails the evidence, as the compile would;
+        // sources that cannot be read stop the check.
+        let names = lean
+            .modules
+            .iter()
+            .map(module_name)
+            .collect::<Result<Vec<_>, _>>()?;
+        let set = match lean_closure(&sources, &names, &BTreeSet::new()) {
+            Ok(set) => set,
+            Err(error @ (SetError::Load(_) | SetError::Missing(_))) => {
+                return Err(error.to_string());
+            }
+            Err(error) => {
                 return Ok((
                     tools,
                     Outcome::Fail {
-                        diagnostic: Outcome::bounded(&diagnostic),
+                        diagnostic: Outcome::bounded(&error.to_string()),
                     },
                 ));
             }
-            sorry.extend(
-                messages
-                    .iter()
-                    .filter(|message| message.is_sorry())
-                    .map(|message| SorrySite {
-                        module: module.clone(),
-                        line: message.line,
-                        column: message.column,
-                    }),
-            );
+        };
+        if let Err(diagnostic) = require_listed_closure(&set, &names) {
+            return Ok((
+                tools,
+                Outcome::Fail {
+                    diagnostic: Outcome::bounded(&diagnostic),
+                },
+            ));
+        }
+        let external = set
+            .external()
+            .into_iter()
+            .map(|name| name.as_str().to_owned())
+            .collect();
+        verify_external_imports_in_search_path(&search, &external)?;
+        verify_host_builds_fresh(&host, &external)?;
+
+        let oleans = scratch.join("oleans");
+        // The listed order is a topological order of the set, so the build
+        // attributes a failure as the serial loop over the list did.
+        let order = names
+            .iter()
+            .map(|name| set.position(name))
+            .collect::<Option<Vec<MemberId>>>()
+            .ok_or("a listed module is not in its closure")?;
+        let build = lean_build::compile(
+            &set,
+            &[sources.as_path()],
+            &Compiler {
+                lean: &binary,
+                search: &search,
+            },
+            &oleans,
+            Some(&order),
+            &BuildOptions {
+                jobs: lean_jobs(),
+                timeout: PROVE,
+                warnings_as_errors: false,
+                keep_going: false,
+            },
+            |member, text| Messages::of(member.path(), &text),
+        )
+        .map_err(|error| error.to_string())?;
+        let search = format!("{}:{search}", oleans.display());
+        let mut sorry = Vec::new();
+        for (module, id) in lean.modules.iter().zip(&order) {
+            let file = set.members()[id.index()].path();
+            let (kept, rejected) = match &build.units()[id.index()] {
+                Unit::Compiled(kept) => (kept, false),
+                Unit::Rejected(kept) => (kept, true),
+                Unit::Unfinished(reason) => return Err(format!("{file}: {reason}")),
+                Unit::Blocked | Unit::Skipped => {
+                    return Err(format!("{file} was not compiled"));
+                }
+            };
+            if rejected || kept.errors.is_some() {
+                let diagnostic = kept.errors.clone().unwrap_or_else(|| kept.tail.clone());
+                return Ok((tools, Outcome::Fail { diagnostic }));
+            }
+            sorry.extend(kept.sorry.iter().map(|&(line, column)| SorrySite {
+                module: module.clone(),
+                line,
+                column,
+            }));
         }
 
         // Axioms come from Merci's provider, not `#print axioms`: on Lean 4.31
@@ -1518,22 +1554,108 @@ fn mark_provenance(graph: &mut [Declaration], texts: &BTreeMap<LeanModule, Strin
     }
 }
 
-/// Modules outside `Merci` that the checked modules import, read from their
-/// `import` lines.
-fn external_imports(sources: &Path, modules: &[LeanModule]) -> Result<BTreeSet<String>, String> {
-    let mut external = BTreeSet::new();
-    for module in modules {
-        let path = sources.join(module.file());
-        let text = String::from_utf8(read_bounded(&path).map_err(|error| error.to_string())?)
-            .map_err(|_| format!("{} is not UTF-8", path.display()))?;
-        external.extend(
-            lean_imports(&text)
-                .map_err(|error| format!("{}: {error}", path.display()))?
-                .into_iter()
-                .filter(|name| !name.starts_with("Merci.") && name != "Merci"),
-        );
+/// What a Lean check keeps of one module's output, read as soon as its
+/// process ends: its errors, the tail shown when it fails naming none, and
+/// where it uses `sorry`. Diagnostics are bounded as a record bounds them.
+struct Messages {
+    errors: Option<String>,
+    tail: String,
+    sorry: Vec<(u32, u32)>,
+}
+
+impl Messages {
+    fn of(file: &str, text: &str) -> Self {
+        let messages = lean_messages(text, file);
+        let errors: Vec<String> = messages
+            .iter()
+            .filter(|message| message.severity == wills::Severity::Error)
+            .map(|message| {
+                format!(
+                    "{file}:{}:{}: {}",
+                    message.line, message.column, message.text
+                )
+            })
+            .collect();
+        Self {
+            errors: (!errors.is_empty()).then(|| Outcome::bounded(&errors.join("\n"))),
+            tail: Outcome::bounded(&tail(text, 20)),
+            sorry: messages
+                .iter()
+                .filter(|message| message.is_sorry())
+                .map(|message| (message.line, message.column))
+                .collect(),
+        }
     }
-    Ok(external)
+}
+
+/// Lean processes one evidence compiles at once: each may load Mathlib.
+fn lean_jobs() -> NonZeroUsize {
+    const MOST: NonZeroUsize = NonZeroUsize::new(4).expect("four is not zero");
+    std::thread::available_parallelism().map_or(NonZeroUsize::MIN, |found| found.min(MOST))
+}
+
+fn module_name(module: &LeanModule) -> Result<ModuleName, String> {
+    ModuleName::new(module.as_str()).map_err(|error| format!("{}: {error}", module.as_str()))
+}
+
+/// The import closure of `modules` below the Lean root, read through the one
+/// header grammar. A module in `pending` is a selected producer's output: the
+/// check provides it, unread until the producer runs.
+fn lean_closure(
+    sources: &Path,
+    modules: &[ModuleName],
+    pending: &BTreeSet<ModuleName>,
+) -> Result<ModuleSet, SetError> {
+    // Before a first generation there may be no Lean root yet: then only
+    // pending modules can be listed, and they are checked against each other.
+    if !sources.exists() && modules.iter().all(|module| pending.contains(module)) {
+        return SourceRoots::<HostFiles>::index(&[])?.close(modules, pending);
+    }
+    let files = HostFiles::open(sources)?;
+    SourceRoots::index(&[(LEAN_ROOT, &files)])?.close(modules, pending)
+}
+
+/// Refuses a module list that is not the closure it checks, each module
+/// after the modules it imports. The check compiles exactly the listed
+/// modules, in order, ahead of the search path: an unlisted or later import
+/// would not be compiled from the pinned sources.
+fn require_listed_closure(set: &ModuleSet, modules: &[ModuleName]) -> Result<(), String> {
+    let listed: BTreeMap<&ModuleName, usize> = modules
+        .iter()
+        .enumerate()
+        .map(|(at, module)| (module, at))
+        .collect();
+    for member in set.members() {
+        // An unlisted member is reported at the listed member importing it.
+        let Some(&at) = listed.get(member.name()) else {
+            continue;
+        };
+        let imports = member
+            .imports()
+            .iter()
+            .filter_map(|id| set.member(*id).map(|import| import.name()))
+            .chain(member.deferred());
+        for import in imports {
+            match listed.get(import) {
+                None => {
+                    return Err(format!(
+                        "{} imports {}, which `modules` does not list",
+                        member.name().quoted(),
+                        import.quoted()
+                    ));
+                }
+                Some(&before) if before > at => {
+                    return Err(format!(
+                        "`modules` lists {} before its import {}",
+                        member.name().quoted(),
+                        import.quoted()
+                    ));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1700,20 +1822,73 @@ mod tests {
     }
 
     #[test]
-    fn external_imports_skip_merci_modules() {
+    fn a_tail_keeps_the_last_lines_that_say_something() {
+        let many = "x\n\n".repeat(100_000);
+        assert_eq!(tail(&format!("{many}one\n  \ntwo\n"), 3), "x\none\ntwo");
+        assert_eq!(tail("", 20), "");
+        assert_eq!(tail("only", 20), "only");
+    }
+
+    #[test]
+    fn lean_modules_are_listed_as_their_closure_in_import_order() {
         let root = temporary("imports");
         fs::create_dir_all(root.join("Merci")).unwrap();
         fs::write(
             root.join("Merci/A.lean"),
-            "import Merci.B\nimport Batteries.Data.List.Perm\npublic import Foo.Bar\n-- import Not.This\ndef x := 1\n",
+            "import Merci.B\nimport Batteries.Data.List.Perm\nimport Foo.Bar\n-- import Not.This\ndef x := 1\n",
         )
         .unwrap();
-        let modules = [LeanModule::new("Merci.A").unwrap()];
-        let found: Vec<String> = external_imports(&root, &modules)
-            .unwrap()
-            .into_iter()
-            .collect();
-        assert_eq!(found, ["Batteries.Data.List.Perm", "Foo.Bar"]);
+        fs::write(root.join("Merci/B.lean"), "import Aeneas\n").unwrap();
+        let names = |listed: &[&str]| -> Vec<ModuleName> {
+            listed
+                .iter()
+                .map(|name| ModuleName::new(name).unwrap())
+                .collect()
+        };
+        let listed = |modules: &[&str]| {
+            let modules = names(modules);
+            lean_closure(&root, &modules, &BTreeSet::new())
+                .map_err(|error| error.to_string())
+                .and_then(|set| require_listed_closure(&set, &modules).map(|()| set))
+        };
+        let set = listed(&["Merci.B", "Merci.A"]).unwrap();
+        let found: Vec<&str> = set.external().into_iter().map(ModuleName::as_str).collect();
+        assert_eq!(found, ["Aeneas", "Batteries.Data.List.Perm", "Foo.Bar"]);
+        let unlisted = listed(&["Merci.A"]).unwrap_err();
+        assert!(
+            unlisted.contains("which `modules` does not list"),
+            "{unlisted}"
+        );
+        let early = listed(&["Merci.A", "Merci.B"]).unwrap_err();
+        assert!(early.contains("before its import"), "{early}");
+        // A producer's pending output orders its importers, unread.
+        let pending = BTreeSet::from([ModuleName::new("Merci.B").unwrap()]);
+        fs::write(root.join("Merci/B.lean"), [0xff]).unwrap();
+        let modules = names(&["Merci.B", "Merci.A"]);
+        let set = lean_closure(&root, &modules, &pending).unwrap();
+        require_listed_closure(&set, &modules).unwrap();
+        assert!(require_listed_closure(&set, &names(&["Merci.A", "Merci.B"])).is_err());
+        // A producer's output is spelled once, even before the Lean root
+        // exists, and never like a file of another spelling.
+        let generated = BTreeSet::from([ModuleName::new("Merci.Gen").unwrap()]);
+        let listed_generated = names(&["Merci.Gen"]);
+        assert!(lean_closure(&root.join("absent"), &listed_generated, &generated).is_ok());
+        fs::write(root.join("Merci/GEN.lean"), "").unwrap();
+        assert!(matches!(
+            lean_closure(&root, &listed_generated, &generated),
+            Err(SetError::Alias(..))
+        ));
+        fs::remove_file(root.join("Merci/GEN.lean")).unwrap();
+        // A Merci import no file provides, and a header Lean refuses, fail
+        // before any tool runs.
+        fs::write(root.join("Merci/B.lean"), "import Merci.Gone\n").unwrap();
+        assert!(
+            listed(&["Merci.B"])
+                .unwrap_err()
+                .contains("no source root provides")
+        );
+        fs::write(root.join("Merci/B.lean"), "public import Aeneas\n").unwrap();
+        assert!(listed(&["Merci.B"]).is_err());
         fs::remove_dir_all(&root).unwrap();
     }
 

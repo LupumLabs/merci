@@ -3,6 +3,9 @@
 
 use merci::{
     capture::toolchain::ScratchDir,
+    ledger::{
+        AppendOutcome, LedgerError, PreflightLedger, append_receipt_bytes_checked, preflight_append,
+    },
     verify::{
         MAX_RECEIPT_BYTES, StepEvidence, StepOutcome, SuiteOutcome, VerifyError, VerifyManifest,
         VerifyOptions, run_suites_traced,
@@ -33,12 +36,21 @@ pub(super) enum Error {
     Io(#[from] io::Error),
     #[error("verification receipt: {0}")]
     Encoding(#[from] serde_json::Error),
+    #[error("verification receipt: {0}")]
+    Ledger(#[from] LedgerError),
     #[error(transparent)]
     Check(#[from] VerifyError),
     #[error("{check}; could not publish verification receipt: {publication}")]
     Both {
         check: VerifyError,
         publication: Box<Error>,
+    },
+    #[error("verification receipt published, but ledger append failed: {ledger}")]
+    PublishedButLedgerFailed { ledger: LedgerError },
+    #[error("{check}; verification receipt published, but ledger append failed: {ledger}")]
+    CheckAndLedgerFailed {
+        check: VerifyError,
+        ledger: Box<LedgerError>,
     },
 }
 
@@ -78,6 +90,7 @@ pub(super) struct Job {
     manifest_path: PathBuf,
     manifest_sha256: Sha256,
     destination: PathBuf,
+    ledger: Option<PreflightLedger>,
     run_id: Sha256,
     candidate: Candidate,
     producer: Sha256,
@@ -89,6 +102,7 @@ impl Job {
         manifest: &Path,
         destination: &Path,
         id: &str,
+        ledger: Option<&Path>,
     ) -> Result<(VerifyManifest, Self), Error> {
         let root = root.canonicalize()?;
         let run_id = id
@@ -117,6 +131,16 @@ impl Job {
         {
             return Err(Error::Invalid("receipt destination must be new"));
         }
+        let ledger = match ledger {
+            Some(dir) => {
+                let mut preflight = preflight_append(dir, id)?;
+                preflight.ensure_outside(&root)?;
+                preflight.ensure_not_containing(&root)?;
+                preflight.ensure_not_containing(&parent)?;
+                Some(preflight)
+            }
+            None => None,
+        };
         let candidate = Candidate::observe(&root)?;
         let bytes = candidate.input(&root, manifest)?;
         let text = std::str::from_utf8(&bytes)
@@ -126,6 +150,7 @@ impl Job {
             root,
             run_id,
             destination,
+            ledger,
             candidate,
             producer: producer()?,
             manifest_sha256: Sha256::of(&bytes),
@@ -139,7 +164,12 @@ impl Job {
         manifest: &VerifyManifest,
         selected: &[String],
         options: &VerifyOptions,
-    ) -> Result<Vec<SuiteOutcome>, Error> {
+    ) -> Result<(Vec<SuiteOutcome>, Option<AppendOutcome>), Error> {
+        if options.lean_cache.is_some() {
+            return Err(Error::Invalid(
+                "--lean-cache cannot be used with --receipt: receipts require a fresh uncached Lean build",
+            ));
+        }
         let mut names = BTreeSet::new();
         let mut captures = false;
         for name in selected {
@@ -165,7 +195,7 @@ impl Job {
             result?;
             return Err(Error::Invalid("empty verification trace"));
         }
-        let publish = || -> Result<(), Error> {
+        let publish_receipt = || -> Result<Vec<u8>, Error> {
             if let Some(actual) = trace.capture_manifest_sha256
                 && actual.to_string() != capture_manifest_sha256
             {
@@ -211,14 +241,28 @@ impl Job {
             let mut rest = buffer.as_mut_slice();
             serde_json::to_writer(&mut rest, &receipt)?;
             let written = MAX_RECEIPT_BYTES - rest.len();
-            publish_new(&self.destination, &buffer[..written])
+            buffer.truncate(written);
+            publish_new(&self.destination, &buffer)?;
+            Ok(buffer)
         };
-        let published = publish();
-        match (result, published) {
-            (Ok(outcomes), Ok(())) => Ok(outcomes),
-            (Ok(_), Err(error)) => Err(error),
-            (Err(check), Ok(())) => Err(check.into()),
-            (Err(check), Err(error)) => Err(Error::Both {
+        let published = publish_receipt();
+        let ledger_result = match (&published, &self.ledger) {
+            (Ok(receipt_bytes), Some(preflight)) => {
+                Some(append_receipt_bytes_checked(preflight, receipt_bytes))
+            }
+            _ => None,
+        };
+        match (result, published, ledger_result) {
+            (Ok(outcomes), Ok(_), None) => Ok((outcomes, None)),
+            (Ok(outcomes), Ok(_), Some(Ok(committed))) => Ok((outcomes, Some(committed))),
+            (Ok(_), Ok(_), Some(Err(ledger))) => Err(Error::PublishedButLedgerFailed { ledger }),
+            (Ok(_), Err(error), _) => Err(error),
+            (Err(check), Ok(_), None | Some(Ok(_))) => Err(check.into()),
+            (Err(check), Ok(_), Some(Err(ledger))) => Err(Error::CheckAndLedgerFailed {
+                check,
+                ledger: Box::new(ledger),
+            }),
+            (Err(check), Err(error), _) => Err(Error::Both {
                 check,
                 publication: Box::new(error),
             }),

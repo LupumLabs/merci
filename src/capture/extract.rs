@@ -789,10 +789,23 @@ fn verify_committed_match(
     Ok(())
 }
 
+/// RAII guard for an advisory lock on a `proofs/` directory.
+///
+/// Explicitly calls `unlock` on drop so concurrent `fork()` calls in other
+/// threads cannot keep the advisory lock alive via a pre-`exec` duplicated fd.
+#[derive(Debug)]
+pub(crate) struct ProofsLock(File);
+
+impl Drop for ProofsLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 pub(crate) fn lock_proofs_dir(
     proofs_dir: &Path,
     action: CaptureAction,
-) -> Result<File, CaptureError> {
+) -> Result<ProofsLock, CaptureError> {
     let handle = File::open(proofs_dir).map_err(|e| {
         CaptureError::io(
             format!("cannot open {} for locking", proofs_dir.display()),
@@ -804,7 +817,7 @@ pub(crate) fn lock_proofs_dir(
         CaptureAction::Check => handle.try_lock_shared(),
     };
     match locked {
-        Ok(()) => Ok(handle),
+        Ok(()) => Ok(ProofsLock(handle)),
         Err(fs::TryLockError::WouldBlock) => Err(CaptureError::CheckFailed {
             capture: "proofs".into(),
             detail: format!("another merci capture holds {}", proofs_dir.display()),

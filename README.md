@@ -53,27 +53,66 @@ team shipping Rust and Lean together. Over time, MerCI is growing toward:
 
 - **Workspace hygiene (`merci hygiene`):** Parses Cargo manifests,
   `.cargo/config.toml`, `Cargo.lock`, Rust sources, and doctests with `toml`
-  and `syn`—flagging `unsafe` code, `build.rs` scripts, manifest redirections,
+  and `syn`, flagging `unsafe` code, `build.rs` scripts, manifest redirections,
   `#[path]` routing, stray Python/shell scripts (`forbid_scripts`), untracked
   research-query IDs (`forbid_rq_refs`), detached crates (`extra_roots`), and
   optional zero-external-dependency or release-inventory violations.
-- **Static Lean boundary checking (`merci lean`):** Loads Lean 4 Lake
-  workspaces and their direct-import graphs *without running Lean*, verifying
-  declarative lane and import-boundary policies in milliseconds.
-- **Pinned Rust → Lean extraction (`merci capture`):** Reads
+- **Static Lean boundary & proof-trust auditing (`merci lean`):** Loads Lean 4
+  Lake workspaces and Lake-less source roots (`--source-root`, `--exclude`)
+  *without running Lean*, checking declarative lane/import-boundary policies
+  and Lean 4.31 proof-trust rules (`sorry`, custom `axiom`, unsafe/implemented_by
+  escapes, and unsound metaprogramming primitives) in a single pass.
+- **Lake-less parallel Lean 4 builds & axiom sweeps (`merci verify`):**
+  Compiles declarative `[suite.<name>.lean_modules]` closures in canonical
+  import order with bounded parallelism, serial-equivalent failure attribution,
+  declarative `bind_externals` rewriting, content-addressed `--lean-cache`, and
+  a linear-time Tarjan theorem-axiom sweep verifying every pinned theorem uses
+  only standard core axioms.
+- **Pinned Rust -> Lean extraction (`merci capture`):** Reads
   `proofs/capture.toml`, verifies SHA-256-pinned Charon, Aeneas, and nightly
   `rustc` toolchains, and runs isolated Lean extraction (`check` or atomic
   locked `write`).
-- **Declarative verification suites (`merci verify`):** Runs named suites from
-  `proofs/verify.toml` composing hygiene, Lean boundary checks, `cargo fmt`,
-  `cargo clippy`, `cargo doc -D warnings`, `cargo test`, standalone
-  `rustc --test`, capture verification, and hermetic Lean 4 Lake builds—with
-  optional structured local receipts (`merci.verify.receipt.v1`) or pinned
-  Helen supervision (`merci verify helen`).
+- **Tamper-evident receipt ledger & release gates (`merci ledger`):** Records
+  RFC 8785 canonical JSON receipts (`merci.verify.receipt.v1`) in a crash-safe,
+  append-only RFC 9162 Merkle history tree (`titania`) with 20 subcommands:
+  checkpoint ratcheting, verified `sync`/`diff`, inclusion and consistency proof
+  export, consistency proof splicing and multi-hop chain verification,
+  self-contained offline audit bundles, declarative single-receipt release
+  policies (`gate`), multi-receipt quorum release policies with exact Kuhn
+  bipartite distinct-run matching (`gate-quorum`), and offline multi-checkpoint
+  split-view equivocation detection (`gossip`).
+- **Mechanized Lean 4.31 ledger soundness proofs (`suite.ledger-proofs`):**
+  Seven pure Lean 4.31 core modules (`lean/Merci/Ledger/*.lean`, 5,897 lines,
+  zero `sorry`, zero external Lean dependencies, standard core axioms only)
+  with 64 axiom-audited theorems proving receipt admission, crash-safe commits,
+  bit-level RFC 9162 verifier equivalence, audit bundles, policy monotonicity,
+  gossip linearity, and multi-receipt quorum soundness, cross-checked against
+  Rust via differential Lean 4.31 oracles.
+- **Zero-dependency browser ledger explorer (`merci-ui ledger`):** Renders any
+  verified ledger into deterministic static HTML + JSON + self-contained proof
+  artifacts (`ledger.json`, `checkpoint.json`, `consistency.proof.json`,
+  `policy.json`, `quorum-policy.json`, `quorum.bundle.json`, and
+  `receipt-<n>.bundle.json`) with an embedded WebCrypto SHA-256 verifier for
+  inclusion proofs, consistency proofs, single-receipt policies, multi-receipt
+  quorums, and multi-observer split-view gossip.
 - **Separated evidence pinning & checking (`merci pin`, `merci check`, `merci validate`):**
   Pins exact project revisions and file digests in a standalone evidence tree,
   runs configured checkers against sibling checkouts, and records results for
   downstream claim evaluation via [`wills`](https://crates.io/crates/wills).
+
+```text
+proofs/verify.toml ──► merci verify run (--receipt --run-id --ledger)
+                            │
+                            ▼
+                 RFC 8785 / RFC 9162 Ledger (titania)
+                  ├── merci ledger checkpoint / sync / diff / prove / consistency
+                  ├── merci ledger gate (single-receipt release policy + audit bundle)
+                  ├── merci ledger gate-quorum (multi-receipt Kuhn distinct-run quorum)
+                  ├── merci ledger gossip (multi-checkpoint split-view detector)
+                  └── merci-ui ledger ──► static HTML + JSON + WebCrypto SHA-256 verifier
+                            ▲
+              7 Lean 4.31 modules, 64 axiom-audited theorems (zero sorry)
+```
 
 ---
 
@@ -101,8 +140,10 @@ cargo install --locked --path .
 ```sh
 merci hygiene --repo-root "$CHECKOUT" --json
 merci lean --workspace "$CHECKOUT/proofs" --json
+merci lean --source-root "$CHECKOUT/lean" --source-root "$CHECKOUT/tests/formal" --exclude Aeneas --exclude Completion.Kernel --policy "$CHECKOUT/proofs/formal-boundary.toml" --json
 merci capture list --repo-root "$CHECKOUT"
 merci verify list --repo-root "$CHECKOUT"
+merci verify plan --all --repo-root "$CHECKOUT"
 merci verify run default --repo-root "$CHECKOUT"
 ```
 
@@ -143,7 +184,74 @@ captures_all = true
 
 [suite.default.lean]
 dir = "proofs"
+
+[suite.formal.lean_modules]
+roots = ["lean", "tests/formal"]
+all = true
+exclude = ["Aeneas", "Completion.Kernel"]
+toolchain = "leanprover/lean4:v4.31.0"
+boundary_policy = "proofs/formal-boundary.toml"
+theorems = ["Merci.Correspondence.audit_iff"]
 ```
+
+### Tamper-Evident Receipt Ledger, Release Gates & Browser Explorer
+
+MerCI can append verified receipts directly into an append-only RFC 9162 Merkle
+ledger, gate releases on single-receipt or multi-receipt quorum policies, audit
+multiple observer checkpoints for split-view equivocation, and publish a static
+WebCrypto-verifiable explorer:
+
+```sh
+# 1. Initialize a private ledger and record a verification receipt directly.
+merci ledger init "$LEDGER"
+merci verify run ledger-proofs --repo-root "$CHECKOUT" \
+  --receipt "$EVIDENCE/run1.receipt.json" --run-id "$(openssl rand -hex 32)" \
+  --ledger "$LEDGER"
+
+# 2. Ratchet an external checkpoint and verify append-only consistency later.
+merci ledger checkpoint "$LEDGER" --out "$CHECKPOINTS/ci.checkpoint.json"
+merci ledger verify "$LEDGER" --checkpoint "$CHECKPOINTS/ci.checkpoint.json"
+
+# 3. Gate a release on a single-receipt policy or a multi-receipt quorum policy.
+merci ledger gate "$LEDGER" --policy release-policy.toml \
+  --checkpoint "$CHECKPOINTS/ci.checkpoint.json" \
+  --export-bundle "$EVIDENCE/release.audit.json"
+
+merci ledger gate-quorum "$LEDGER" --policy quorum-policy.toml \
+  --checkpoint "$CHECKPOINTS/ci.checkpoint.json" \
+  --export-bundle "$EVIDENCE/release.quorum.json"
+
+# 4. Audit independent observer checkpoints and consistency proofs for split views.
+merci ledger gossip \
+  --checkpoint mirror-a.checkpoint.json \
+  --checkpoint mirror-b.checkpoint.json \
+  --proof consistency-a-to-b.json --require-complete
+
+# 5. Render a zero-backend static explorer with client-side WebCrypto SHA-256 verification.
+cargo run --locked -p merci-ui -- ledger \
+  --ledger "$LEDGER" --out "$SITE_OUT" \
+  --checkpoint "$CHECKPOINTS/ci.checkpoint.json" \
+  --policy release-policy.toml \
+  --quorum-policy quorum-policy.toml \
+  --title "Release Ledger"
+```
+
+### Formal Verification of the Ledger (`suite.ledger-proofs`)
+
+Run `merci verify run ledger-proofs` (requires Lean `v4.31.0` via `elan`) to
+compile and axiom-audit all seven pure Lean 4.31 core modules under
+`lean/Merci/Ledger/` (5,897 lines, zero `sorry`, zero external Lean
+dependencies, standard core axioms only):
+
+| Module | Audited Theorems | Formalized Invariants |
+| :--- | :---: | :--- |
+| `Merci.Ledger.Receipt` | 6 | Disposition admission (`passed` / `incomplete` / `failed`), producer soundness, uniqueness |
+| `Merci.Ledger.Protocol` | 9 | Append-only prefix extension, crash-safe head swing, anti-rollback ratchets, verified sync |
+| `Merci.Ledger.Merkle` | 17 | RFC 9162 tree injectivity, bit-level inclusion & consistency equivalence, proof splicing |
+| `Merci.Ledger.Soundness` | 11 | End-to-end audit bundles, consistency chains, retroactive receipt immutability |
+| `Merci.Ledger.Policy` | 8 | Single-receipt policy soundness, duplicate-step checks, monotonic policy tightening |
+| `Merci.Ledger.Gossip` | 7 | Split-view and proof-endpoint conflict rejection, gossip linearity & completeness |
+| `Merci.Ledger.Quorum` | 6 | Multi-receipt quorum soundness, distinct-run enforcement, uniform subject, monotonicity |
 
 ---
 
@@ -238,11 +346,11 @@ emitting a final `merci.helen.execution.v1` diagnostic line on completion
 
 | Crate | Role |
 | :--- | :--- |
-| **`merci`** | Main CLI and library (`audit`, `capture`, `hygiene`, `verify`) |
-| [**`mercies`**](https://github.com/LupumLabs/merci/blob/main/mercies/README.md) | Static Lean 4 Lake workspace reader and direct-import boundary checker |
+| **`merci`** | Main CLI and library (`audit`, `capture`, `hygiene`, `lean`, `ledger`, `verify`) |
+| [**`mercies`**](https://github.com/LupumLabs/merci/blob/main/mercies/README.md) | Static Lean 4 Lake/Lake-less source loader, direct-import boundary checker, and proof-trust auditor |
 | [**`merciful`**](https://github.com/LupumLabs/merci/blob/main/merciful/README.md) | Connected Lean proof components (*forests*) and missing integration *bridges* between related proofs |
 | [**`merciless`**](https://github.com/LupumLabs/merci/blob/main/merciless/README.md) | Claim dependency cones, unused Lean declarations, and `sorry` blockers ranked by affected claims |
-| [**`merci-ui`**](https://github.com/LupumLabs/merci/blob/main/merci-ui/README.md) | Static site renderer for MerCI evidence workspaces |
+| [**`merci-ui`**](https://github.com/LupumLabs/merci/blob/main/merci-ui/README.md) | Static site renderer for MerCI evidence workspaces and WebCrypto-verifiable receipt ledgers |
 | [**`titania`**](https://crates.io/crates/titania) | RFC 8785 canonical JSON and RFC 9162 history-tree commitments (external crate) |
 | [**`wills`**](https://crates.io/crates/wills) | Slim read-only claim, reliance, and staleness evaluation over MerCI records (external crate) |
 
@@ -256,8 +364,10 @@ site tests work standalone without a Lupum checkout.
 ```sh
 cargo test --locked --workspace
 cargo run --locked --bin merci -- verify run hygiene
+cargo run --locked --bin merci -- verify run ledger-proofs
 cargo test --locked -p mercies --test oracle
 MERCI_LEAN=/absolute/path/to/lean cargo test --locked -p mercies --test oracle -- --ignored
+cargo test --locked -p merci --test formal_lean lean_4_31 -- --ignored
 ```
 
 To test Helen parity from a matching Helen checkout:

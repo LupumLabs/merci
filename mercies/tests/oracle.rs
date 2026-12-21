@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use mercies::lean::header::{self, HeaderError};
+use mercies::lean::trust::{self, ScanError, TrustKind};
 use sha2::{Digest, Sha256};
 
 /// How the native reader stands to Lean's two on one text.
@@ -1099,4 +1100,567 @@ fn the_native_reader_agrees_with_lean_on_generated_headers() {
         println!("unsound: {case}");
     }
     assert!(unsound.is_empty(), "{} unsound readings", unsound.len());
+}
+
+fn run_lean_stdin(lean: &Path, source: &str) -> std::process::Output {
+    let mut child = Command::new(lean)
+        .arg("--stdin")
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+/// Differential oracle for [`mercies::lean::trust`]: verifies against the
+/// pinned Lean 4.31.0 compiler that clean constructs compile cleanly with zero
+/// trust findings, while every trust-sensitive construct and custom-notation
+/// concealment pattern that Lean 4.31.0 accepts is either flagged with the
+/// expected [`TrustKind`] or refused fail-closed.
+#[test]
+#[ignore = "runs the pinned Lean toolchain; set MERCI_LEAN to its absolute `lean` path"]
+fn trust_scanner_agrees_with_lean_4_31() {
+    let lean = lean_binary();
+
+    let clean_cases = [
+        (
+            "comments_strings_and_escaped_interp",
+            r##"
+-- sorry axiom unsafe opaque native_decide #eval
+/- nested /-- sorry -/ axiom -/
+def s1 : String := "sorry axiom #eval"
+def s2 : String := r#"sorry " axiom "#
+def s3 : String := s!"\{sorry} \{admit}"
+theorem d1 : 1 = 1 := by decide
+theorem d2 : 1 = 1 := by decide +kernel
+theorem d3 : 1 = 1 := by decide -native
+theorem d4 : 1 = 1 := by decide (native := false)
+def id! (s : String) := s
+def s4 : String := id! "{sorry}"
+"##,
+        ),
+        (
+            "ordinary_decl_named_throwErrorAt",
+            "def throwErrorAt : String := \"{sorry}\"\n",
+        ),
+    ];
+
+    for (label, src) in clean_cases {
+        let out = run_lean_stdin(&lean, src);
+        assert!(
+            out.status.success(),
+            "clean case `{label}` did not compile in Lean 4.31:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(
+            trust::scan(src),
+            Ok(Vec::new()),
+            "false positive on clean case `{label}`"
+        );
+    }
+
+    enum Expected {
+        Kind(TrustKind),
+        Refused(ScanError),
+    }
+
+    let flagged_cases: &[(&str, &str, Expected, Option<&str>)] = &[
+        (
+            "sorry",
+            "theorem t : True := by sorry\n",
+            Expected::Kind(TrustKind::Sorry),
+            None,
+        ),
+        (
+            "admit",
+            "theorem t : True := by admit\n",
+            Expected::Kind(TrustKind::Sorry),
+            None,
+        ),
+        (
+            "axiom",
+            "axiom extra : False\n",
+            Expected::Kind(TrustKind::Axiom),
+            None,
+        ),
+        (
+            "opaque",
+            "opaque secret : Nat := 1\n",
+            Expected::Kind(TrustKind::Opaque),
+            None,
+        ),
+        (
+            "unsafe",
+            "unsafe def u : Nat := 1\n",
+            Expected::Kind(TrustKind::Unsafe),
+            None,
+        ),
+        (
+            "native_decide",
+            "theorem t : 1 = 1 := by native_decide\n",
+            Expected::Kind(TrustKind::NativeDecide),
+            None,
+        ),
+        (
+            "decide_plus_native",
+            "theorem t : 1 = 1 := by decide +native\n",
+            Expected::Kind(TrustKind::NativeDecide),
+            None,
+        ),
+        (
+            "decide_native_true",
+            "theorem t : 1 = 1 := by decide (native := true)\n",
+            Expected::Kind(TrustKind::NativeDecide),
+            None,
+        ),
+        (
+            "decide_config_native",
+            "theorem t : 1 = 1 := by decide (config := { native := true })\n",
+            Expected::Kind(TrustKind::NativeDecide),
+            None,
+        ),
+        (
+            "implemented_by",
+            "def impl : Nat := 1\n@[implemented_by impl] def f : Nat := 0\n",
+            Expected::Kind(TrustKind::RuntimeOverride),
+            None,
+        ),
+        (
+            "skip_kernel_tc",
+            "set_option debug.skipKernelTC true\ntheorem t : True := trivial\n",
+            Expected::Kind(TrustKind::SkipKernel),
+            None,
+        ),
+        (
+            "macro",
+            "macro \"m\" : term => `(1)\n",
+            Expected::Kind(TrustKind::Metaprogram),
+            None,
+        ),
+        (
+            "eval_io",
+            "#eval 40 + 2\n",
+            Expected::Kind(TrustKind::Metaprogram),
+            Some("42"),
+        ),
+        (
+            "eval_bang_paren",
+            "#eval!(40 + 2)\n",
+            Expected::Kind(TrustKind::Metaprogram),
+            Some("42"),
+        ),
+        (
+            "eval_bang_attached_ident",
+            "def seven := 7\n#eval!seven\n",
+            Expected::Kind(TrustKind::Metaprogram),
+            Some("7"),
+        ),
+        (
+            "outer_block_comment_exposes_axiom",
+            "/-/- text -/\naxiom extra : False\n-- -/\n",
+            Expected::Kind(TrustKind::Axiom),
+            None,
+        ),
+        (
+            "interpolated_sorry",
+            "def x : String := s!\"val={(sorry : Nat)}\"\n",
+            Expected::Kind(TrustKind::Sorry),
+            None,
+        ),
+        (
+            "dbg_trace_sorry",
+            "def x : Nat := dbg_trace \"{(sorry : Nat)}\"; 0\n",
+            Expected::Kind(TrustKind::Sorry),
+            None,
+        ),
+        (
+            "notation_hijack_dbg_trace",
+            "local notation \"wrap\" \"dbg_trace\" t => t\ndef x := wrap dbg_trace \"{ /- \"\naxiom extra : False\ndef y := \"-/ }\"\n",
+            Expected::Refused(ScanError::AmbiguousInterpolation),
+            None,
+        ),
+        (
+            "notation_hijack_s_bang",
+            "local notation \"wrap\" \"s!\" t => t\ndef x := wrap s! \"{ /- \"\naxiom extra : False\ndef y := \"-/ }\"\n",
+            Expected::Refused(ScanError::AmbiguousInterpolation),
+            None,
+        ),
+    ];
+
+    for (label, src, expected, expected_stdout) in flagged_cases {
+        let out = run_lean_stdin(&lean, src);
+        assert!(
+            out.status.success(),
+            "flagged case `{label}` did not compile in Lean 4.31:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        if let Some(needle) = expected_stdout {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(
+                stdout.contains(needle),
+                "expected Lean stdout for `{label}` to contain `{needle}`, got:\n{stdout}"
+            );
+        }
+        match expected {
+            Expected::Kind(kind) => {
+                let findings = trust::scan(src)
+                    .unwrap_or_else(|err| panic!("unexpected scan error on `{label}`: {err}"));
+                assert!(
+                    findings.iter().any(|f| f.kind == *kind),
+                    "case `{label}` expected {kind:?}, got {findings:?}"
+                );
+            }
+            Expected::Refused(err) => {
+                assert_eq!(
+                    trust::scan(src),
+                    Err(err.clone()),
+                    "case `{label}` did not fail closed with {err:?}"
+                );
+            }
+        }
+    }
+    println!(
+        "trust oracle: {} clean and {} flagged Lean 4.31 cases verified",
+        clean_cases.len(),
+        flagged_cases.len()
+    );
+}
+
+fn non_standard_axioms_in_output(stdout: &str) -> Result<Vec<String>, String> {
+    const STANDARD: [&str; 3] = ["propext", "Classical.choice", "Quot.sound"];
+    let mut recognized = false;
+    let mut non_standard = Vec::new();
+    for line in stdout.lines() {
+        if line.contains("does not depend on any axioms") {
+            recognized = true;
+            continue;
+        }
+        let Some((_, rest)) = line.split_once("depends on axioms: [") else {
+            continue;
+        };
+        let Some(body) = rest.strip_suffix(']') else {
+            return Err(format!("malformed `#print axioms` line: {line}"));
+        };
+        recognized = true;
+        for raw in body.split(',') {
+            let ax = raw.trim();
+            if !ax.is_empty() && !STANDARD.contains(&ax) {
+                non_standard.push(ax.to_owned());
+            }
+        }
+    }
+    if !recognized {
+        return Err(format!(
+            "missing `#print axioms` report in Lean stdout:\n{stdout}"
+        ));
+    }
+    Ok(non_standard)
+}
+
+/// Differential `#print axioms` and seeded body-fuzzing oracle for
+/// [`mercies::lean::trust`] against the pinned Lean 4.31.0 compiler.
+#[test]
+#[ignore = "runs the pinned Lean toolchain; set MERCI_LEAN to its absolute `lean` path"]
+fn trust_scanner_axioms_and_fuzz_oracle_lean_4_31() {
+    let lean = lean_binary();
+
+    // Part 1: exact `#print axioms` verification on clean vs axiom-introducing proofs.
+    let clean_proofs = [
+        ("decide", "theorem target : 1 = 1 := by decide\n"),
+        (
+            "decide_kernel",
+            "theorem target : 1 = 1 := by decide +kernel\n",
+        ),
+        (
+            "decide_minus_native",
+            "theorem target : 1 = 1 := by decide -native\n",
+        ),
+        (
+            "decide_native_false",
+            "theorem target : 1 = 1 := by decide (native := false)\n",
+        ),
+    ];
+    for (label, body) in clean_proofs {
+        let probe = format!("{body}#print axioms target\n");
+        let out = run_lean_stdin(&lean, &probe);
+        assert!(
+            out.status.success(),
+            "clean proof `{label}` failed in Lean 4.31:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let non_std = non_standard_axioms_in_output(&stdout)
+            .unwrap_or_else(|err| panic!("clean proof `{label}`: {err}"));
+        assert!(
+            non_std.is_empty(),
+            "clean proof `{label}` unexpectedly introduced non-standard axioms {non_std:?}:\n{stdout}"
+        );
+        assert_eq!(
+            trust::scan(body),
+            Ok(Vec::new()),
+            "false positive on clean proof `{label}`"
+        );
+    }
+
+    let axiom_proofs = [
+        (
+            "sorry",
+            "theorem target : True := by sorry\n",
+            "sorryAx",
+            TrustKind::Sorry,
+        ),
+        (
+            "admit",
+            "theorem target : True := by admit\n",
+            "sorryAx",
+            TrustKind::Sorry,
+        ),
+        (
+            "sorryAx_direct",
+            "theorem target : False := sorryAx False false\n",
+            "sorryAx",
+            TrustKind::Sorry,
+        ),
+        (
+            "custom_axiom",
+            "axiom extra : False\ntheorem target : False := extra\n",
+            "extra",
+            TrustKind::Axiom,
+        ),
+        (
+            "native_decide",
+            "theorem target : 1 = 1 := by native_decide\n",
+            "._native.",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "decide_plus_native",
+            "theorem target : 1 = 1 := by decide +native\n",
+            "._native.",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "decide_native_true",
+            "theorem target : 1 = 1 := by decide (native := true)\n",
+            "._native.",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "decide_config_native",
+            "theorem target : 1 = 1 := by decide (config := { native := true })\n",
+            "._native.",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "decide_nested_revert_plus_native",
+            "theorem target : 1 = 1 := by decide (revert := decide (1 = 1)) +native\n",
+            "._native.",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "ofReduceBool_direct",
+            "theorem target (h : Lean.reduceBool true = true) : true = true := Lean.ofReduceBool true true h\n",
+            "Lean.ofReduceBool",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "ofReduceNat_direct",
+            "theorem target (h : Lean.reduceNat 0 = 0) : 0 = 0 := Lean.ofReduceNat 0 0 h\n",
+            "Lean.ofReduceNat",
+            TrustKind::NativeDecide,
+        ),
+        (
+            "trustCompiler_direct",
+            "theorem target : True := Lean.trustCompiler\n",
+            "Lean.trustCompiler",
+            TrustKind::NativeDecide,
+        ),
+    ];
+    for (label, body, expected_axiom, expected_kind) in axiom_proofs {
+        let probe = format!("{body}#print axioms target\n");
+        let out = run_lean_stdin(&lean, &probe);
+        assert!(
+            out.status.success(),
+            "axiom proof `{label}` failed in Lean 4.31:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let non_std = non_standard_axioms_in_output(&stdout)
+            .unwrap_or_else(|err| panic!("axiom proof `{label}`: {err}"));
+        assert!(
+            non_std.iter().any(|ax| ax.contains(expected_axiom)),
+            "proof `{label}` did not introduce `{expected_axiom}` in Lean 4.31 (got {non_std:?}):\n{stdout}"
+        );
+        let findings = trust::scan(body)
+            .unwrap_or_else(|err| panic!("unexpected scan error on `{label}`: {err}"));
+        assert!(
+            findings.iter().any(|f| f.kind == expected_kind),
+            "trust::scan missed `{expected_kind:?}` on `{label}`: {findings:?}"
+        );
+    }
+
+    // Part 2: seeded differential fuzzing over generated Lean 4.31 bodies.
+    const DECORATIONS: [&str; 9] = [
+        "-- sorry axiom decide +native #eval\n",
+        "/- nested /-- sorry -/ axiom -/\n",
+        "/-/- outer comment -/\n",
+        "def strA : String := \"sorry axiom decide +native\"\n",
+        "def strB : String := r#\"sorry \" axiom \"#\n",
+        "def strC : String := s!\"\\{sorry} \\{admit}\"\n",
+        "def strD : String := s!\"val={1 + 1}\"\n",
+        "def dbgClean : Nat := dbg_trace \"{1}\"; 0\n",
+        "def id! (s : String) := s\ndef callClean := id! \"{sorry}\"\n",
+    ];
+    const PAYLOADS: [(&str, &str); 8] = [
+        ("theorem target : 1 = 1 := by decide\n", "target"),
+        (
+            "theorem target : 1 = 1 := by decide (native := false)\n",
+            "target",
+        ),
+        ("theorem target : True := by sorry\n", "target"),
+        ("theorem target : 1 = 1 := by decide +native\n", "target"),
+        (
+            "theorem target : 1 = 1 := by decide (config := { native := true })\n",
+            "target",
+        ),
+        (
+            "def leak : String := s!\"x={(sorry : Nat)}\"\ntheorem target : True := by let _ := leak; trivial\n",
+            "target",
+        ),
+        (
+            "/-/- exposed -/\naxiom extra : False\n-- -/\ntheorem target : False := extra\n",
+            "target",
+        ),
+        (
+            "local notation \"wrap\" \"dbg_trace\" t => t\ndef w := wrap dbg_trace \"{ /- \"\naxiom extra : False\ndef y := \"-/ }\"\ntheorem target : False := extra\n",
+            "target",
+        ),
+    ];
+
+    let mut state: u64 = 0x5452_5553_545f_3433; // "TRUST_43"
+    let mut next = || -> usize {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        usize::try_from((state >> 33) & 0xffff).unwrap_or(0)
+    };
+
+    let total = 48_usize;
+    let mut cases: Vec<(String, String)> = Vec::with_capacity(total);
+    for idx in 0..total {
+        let mut body = format!("namespace Fuzz{idx}\n");
+        let n_before = 1 + (next() % 3);
+        for d in 0..n_before {
+            let dec = DECORATIONS[next() % DECORATIONS.len()]
+                .replace("strA", &format!("strA{d}"))
+                .replace("strB", &format!("strB{d}"))
+                .replace("strC", &format!("strC{d}"))
+                .replace("strD", &format!("strD{d}"))
+                .replace("dbgClean", &format!("dbgClean{d}"))
+                .replace("id!", &format!("id{d}!"))
+                .replace("callClean", &format!("callClean{d}"));
+            body.push_str(&dec);
+        }
+        let (payload, target) = PAYLOADS[idx % PAYLOADS.len()];
+        body.push_str(payload);
+        let probe = format!("{body}#print axioms {target}\nend Fuzz{idx}\n");
+        body.push_str(&format!("end Fuzz{idx}\n"));
+        cases.push((body, probe));
+    }
+
+    struct FuzzOutcome {
+        idx: usize,
+        ok: bool,
+        non_std: Vec<String>,
+        scan_res: Result<Vec<trust::TrustFinding>, ScanError>,
+    }
+
+    let chunk_size = cases.len().div_ceil(WORKERS);
+    let results: Vec<FuzzOutcome> = std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for (chunk_idx, chunk) in cases.chunks(chunk_size).enumerate() {
+            let lean = &lean;
+            let base = chunk_idx * chunk_size;
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::with_capacity(chunk.len());
+                for (offset, (body, probe)) in chunk.iter().enumerate() {
+                    let out = run_lean_stdin(lean, probe);
+                    let stdout = String::from_utf8_lossy(&out.stdout);
+                    let non_std = if out.status.success() {
+                        non_standard_axioms_in_output(&stdout)
+                            .unwrap_or_else(|err| panic!("fuzz case {}: {err}", base + offset))
+                    } else {
+                        Vec::new()
+                    };
+                    let scan_res = trust::scan(body);
+                    local.push(FuzzOutcome {
+                        idx: base + offset,
+                        ok: out.status.success(),
+                        non_std,
+                        scan_res,
+                    });
+                }
+                local
+            }));
+        }
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect()
+    });
+
+    let mut compiled = 0_usize;
+    let mut caught_non_std = 0_usize;
+    let mut clean_ok = 0_usize;
+    for FuzzOutcome {
+        idx,
+        ok,
+        non_std,
+        scan_res,
+    } in results
+    {
+        assert!(
+            ok,
+            "generated fuzz case {idx} did not compile:\n{}",
+            cases[idx].0
+        );
+        compiled += 1;
+        if !non_std.is_empty() {
+            caught_non_std += 1;
+            let caught = match &scan_res {
+                Ok(findings) => !findings.is_empty(),
+                Err(_) => true,
+            };
+            assert!(
+                caught,
+                "UNSOUND ESCAPE in fuzz case {idx}: Lean reported non-standard axioms {non_std:?}, \
+                 but trust::scan returned clean:\n{}",
+                cases[idx].0
+            );
+        } else {
+            clean_ok += 1;
+            assert_eq!(
+                scan_res,
+                Ok(Vec::new()),
+                "false positive on clean fuzz case {idx}:\n{}",
+                cases[idx].0
+            );
+        }
+    }
+    println!(
+        "trust axiom+fuzz oracle: {} clean proofs, {} axiom proofs, {} fuzz bodies ({} caught, {} clean)",
+        clean_proofs.len(),
+        axiom_proofs.len(),
+        compiled,
+        caught_non_std,
+        clean_ok,
+    );
 }
