@@ -5,6 +5,10 @@
 Continuous integration built for software whose guarantees are mathematical,
 not just tested.
 
+> **Standalone Use & Dependencies (`std`, `#![forbid(unsafe_code)]`, `AGPL-3.0-only`):**
+> Use `merci` standalone via `cargo install merci` for declarative verification suites, static Lean 4 import-boundary audits, and RFC 9162 receipt ledgers.
+> Workspace crates: `merci` (CLI runner), `mercies` (static Lean 4 workspace/trust auditor), `merciful` (proof-graph gap analyzer), `merciless` (claim-cone/sorry auditor), and `merci-ui` (static assurance pages); permissive sibling dependencies: `titania` (RFC 8785 canonical JSON and RFC 9162 Merkle trees) and `wills` (claim reliance and staleness evaluator).
+
 ---
 
 ## Why MerCI
