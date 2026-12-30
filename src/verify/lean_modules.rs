@@ -1586,7 +1586,7 @@ fn plan_set(
     let mut root_labels: Vec<&str> = Vec::with_capacity(spec.roots.len() + 1);
     let mut seen_canonical = BTreeSet::new();
     for rel in &spec.roots {
-        let canonical = open_repo_dir(repo_root, rel).map_err(&fail)?;
+        let canonical = open_repo_dir(repo_root, rel).map_err(fail)?;
         if !seen_canonical.insert(canonical.clone()) {
             return Err(fail(format!(
                 "source root `{}` resolves to the same directory as another root",
@@ -1611,7 +1611,7 @@ fn plan_set(
         (None, Vec::new())
     } else {
         let (scratch, originals) =
-            stage_bound_externals(repo_root, &spec.bind_externals, keep_scratch).map_err(&fail)?;
+            stage_bound_externals(repo_root, &spec.bind_externals, keep_scratch).map_err(fail)?;
         root_dirs.push(scratch.path().to_path_buf());
         root_labels.push(BOUND_ROOT_LABEL);
         (Some(scratch), originals)
@@ -1645,7 +1645,7 @@ fn plan_set(
                 })
                 .collect::<Result<_, _>>()?;
             let pending =
-                discover_excluded_pending(&host_files, &all, &exclude_names).map_err(&fail)?;
+                discover_excluded_pending(&host_files, &all, &exclude_names).map_err(fail)?;
             let full = index
                 .close(&all, &pending)
                 .map_err(|e| fail(e.to_string()))?;
@@ -1696,7 +1696,7 @@ fn plan_set(
                 .close(&remaining, &BTreeSet::new())
                 .map_err(|e| fail(e.to_string()))?;
             verify_exclusion_snapshot(&full, &excluded_ids, &remaining, &exclude_names, &set)
-                .map_err(&fail)?;
+                .map_err(fail)?;
             (set, excluded, BTreeSet::new())
         }
     } else {
@@ -1718,7 +1718,7 @@ fn plan_set(
         let has_anchors = !spec.all;
         let (text, summary) =
             check_boundary_policy(repo_root, policy_rel, &set, &anchors, has_anchors)
-                .map_err(&fail)?;
+                .map_err(fail)?;
         (Some((policy_rel.clone(), text)), Some(summary))
     } else {
         (None, None)
@@ -1945,7 +1945,7 @@ pub(super) fn run(
     let resolved = match compiler_override {
         Some(compiler) => compiler,
         None => {
-            owned_resolved = resolve_compiler(repo_root, spec, options).map_err(&fail)?;
+            owned_resolved = resolve_compiler(repo_root, spec, options).map_err(fail)?;
             &owned_resolved
         }
     };
@@ -1956,12 +1956,12 @@ pub(super) fn run(
         &resolved.sysroot_entries,
         !spec.theorems.is_empty(),
     )
-    .map_err(&fail)?;
+    .map_err(fail)?;
 
     let scratch = ScratchDir::create("merci-verify-lean-modules", options.keep_scratch)
         .map_err(|e| fail(e.to_string()))?;
     let out = scratch.path().join("out");
-    let out_str = validate_search_entry(&out, "scratch output directory").map_err(&fail)?;
+    let out_str = validate_search_entry(&out, "scratch output directory").map_err(fail)?;
     let root_slices: Vec<&Path> = root_dirs.iter().map(PathBuf::as_path).collect();
     let compiler = Compiler {
         lean: &resolved.lean,
@@ -1974,8 +1974,7 @@ pub(super) fn run(
         keep_going: false,
     };
     let (build, cache_summary) = if let Some(cache_dir) = &options.lean_cache {
-        let env_before =
-            compute_cache_environment(&set, resolved, scratch.path()).map_err(&fail)?;
+        let env_before = compute_cache_environment(&set, resolved, scratch.path()).map_err(fail)?;
         let cache = lean_build::BuildCache {
             dir: cache_dir.clone(),
             environment_digest: env_before.digest,
@@ -2051,15 +2050,15 @@ pub(super) fn run(
     if !build.passed() {
         return Err(fail("one or more Lean modules did not compile".to_owned()));
     }
-    verify_bound_sources_unchanged(repo_root, &bound_sources).map_err(&fail)?;
-    verify_policy_unchanged(repo_root, boundary_policy_source.as_ref()).map_err(&fail)?;
-    let (modules, bundle_sha256) = hash_compiled_bundle(&out, &set).map_err(&fail)?;
+    verify_bound_sources_unchanged(repo_root, &bound_sources).map_err(fail)?;
+    verify_policy_unchanged(repo_root, boundary_policy_source.as_ref()).map_err(fail)?;
+    let (modules, bundle_sha256) = hash_compiled_bundle(&out, &set).map_err(fail)?;
     let theorems = if spec.theorems.is_empty() {
         Vec::new()
     } else {
         let verified = verify_theorems(&set, &spec.theorems, resolved, scratch.path(), out_str)
-            .map_err(&fail)?;
-        let (_, post_bundle_sha256) = hash_compiled_bundle(&out, &set).map_err(&fail)?;
+            .map_err(fail)?;
+        let (_, post_bundle_sha256) = hash_compiled_bundle(&out, &set).map_err(fail)?;
         if post_bundle_sha256 != bundle_sha256 {
             return Err(fail(
                 "compiled `.olean` outputs changed during theorem axiom probing".to_owned(),

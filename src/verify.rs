@@ -1075,7 +1075,7 @@ fn plan_lean_boundary_checked(
     let (policy_rel, policy_text) = match &spec.policy {
         Some(rel) => (
             rel.clone(),
-            Some(lean_modules::read_policy_file(repo_root, rel).map_err(&fail)?),
+            Some(lean_modules::read_policy_file(repo_root, rel).map_err(fail)?),
         ),
         None => (join_repo_rel(workspace, "boundary-policy.toml"), None),
     };

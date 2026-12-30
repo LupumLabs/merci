@@ -36,17 +36,17 @@ From a local MerCI checkout, run `cargo run -p merciless --`.
 
 ## Commands
 
-- **`cone <project> <claim>`** — Walks a claim's supports, linked model claims,
+- **`cone <project> <claim>`**: Walks a claim's supports, linked model claims,
   and premises down to every check, Lean module, and declaration its theorems
   reach. Reports if any required declaration graph is missing or stale.
-- **`unreached <project>`** — Lists, per module, written declarations that are
+- **`unreached <project>`**: Lists, per module, written declarations that are
   not in any claim's recorded proof dependencies and counts Lean-derived
   auxiliary declarations. Because proof terms can omit lemmas used by tactics
   (e.g. `simp only [lemma]`), declarations referenced in source outside their
-  definition are listed separately as *named in source*—always recompile
+  definition are listed separately as *named in source*; always recompile
   without a lemma before removing it. Withholds output if any Lean graph is
   missing or stale.
-- **`sorry <project>`** — Lists every recorded declaration that depends on
+- **`sorry <project>`**: Lists every recorded declaration that depends on
   `sorryAx`, ranked by the claims whose cones depend on it (and flags open
   proofs that no claim depends on). Marks counts uncertain when any graph is
   missing or stale.

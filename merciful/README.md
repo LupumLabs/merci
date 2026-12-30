@@ -6,7 +6,7 @@
 It is read-only: it loads the committed claim manifest and the Lean declaration
 graphs recorded by `merci check`, partitions the checked declarations into
 connected components (*forests*), and highlights pairs of separate forests that
-the project manifest relates—even though no Lean theorem connects them yet.
+the project manifest relates, even though no Lean theorem connects them yet.
 
 ## Install
 
@@ -34,12 +34,12 @@ From a local MerCI checkout, run `cargo run -p merciful --`.
 
 ## Commands
 
-- **`forests <project>`** — Groups all checked Lean declarations into connected
+- **`forests <project>`**: Groups all checked Lean declarations into connected
   components (*forests*) along `uses` edges. For each forest, reports the claims
   proved in it, the Lean modules it spans, counts of written vs. Lean-derived
   declarations, and any *loose* top-level lemmas (written declarations unused by
   any theorem or claim) along with the nearby claims they reach.
-- **`bridges <project>`** — Reports pairs of disconnected forests that are
+- **`bridges <project>`**: Reports pairs of disconnected forests that are
   nonetheless related in the project, ranked by evidence:
   - `premise`: a claim in one forest lists a premise proved in the other.
   - `uses`: a software component in one forest depends on a component whose
@@ -47,7 +47,7 @@ From a local MerCI checkout, run `cargo run -p merciful --`.
   - `name`: the two forests (and no third) define a declaration with the same
     trailing name.
 
-  A bridge identifies where two proofs stop short of composing—for example,
+  A bridge identifies where two proofs stop short of composing: for example,
   when component `A` calls component `B` and both have proofs, but their Lean
   models never connect.
 

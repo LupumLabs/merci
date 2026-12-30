@@ -29,10 +29,16 @@ from the *mathematical proofs themselves*.
 
 ## Long-Term Direction
 
-MerCI is built by [Lupum](https://lupum.io) as a standalone verification and
-assurance backbone—for the [Lupum](https://github.com/LupumLabs/lupum) and
-[Marcellus](https://github.com/LupumLabs/marcellus) ecosystems, and for any
-team shipping Rust and Lean together. Over time, MerCI is growing toward:
+`LupumLabs/merci` is the `AGPL-3.0-only` monorepo from
+[Lupum](https://lupum.io) for proof-oriented CI, commit review gates, and
+remote execution (`merci`, `helen`, and `halina`). This checkout currently
+ships the `merci` `v0.3.0` workspace; `helen` (verification and review gate)
+and `halina` (deterministic execution planner and Kubernetes adapter) sync into
+this monorepo on their release cadence. Crates across `merci`, `wolfgang`, or
+`marcellus` can opt into `--features lupum` to expose a `lupum::Component`
+without bringing AGPL obligations into the permissive `LupumLabs/lupum` core.
+
+Over time, MerCI is growing toward:
 
 - **Zero-script formal CI:** Replacing bespoke bash/Python verification
   pipelines with declarative `proofs/verify.toml` and `proofs/capture.toml`
@@ -271,7 +277,7 @@ merci --root "$EVIDENCE" --work "$SCRATCH" check "$PROJECT" --checkout "$CHECKOU
   independently of rerunning checks.
 - `check` runs configured checkers and writes evidence records. Updating shared
   generated Lean outputs requires `--write-generated`.
-- An open Lean proof can still yield a zero exit code from Lake—always require
+- An open Lean proof can still yield a zero exit code from Lake: always require
   passing claim evidence before treating a release as certified.
 - Readers take a shared lock on the evidence (or proofs) directory; writers
   (`pin`, `check`, `capture write`) take an exclusive lock and fail fast if
@@ -319,7 +325,7 @@ merci verify run default --repo-root "$CHECKOUT" \
   `--skip-lean` or `--skip-cache-get` marks the receipt `incomplete` rather
   than `passed`.
 - Never reuse a receipt directory or `run_id` across attempts. An unsigned
-  local receipt attests observation on a trusted runner—it does not replace
+  local receipt attests observation on a trusted runner; it does not replace
   independent review or release authority.
 
 ### Supervised Execution with Helen (Unix)
@@ -357,6 +363,15 @@ emitting a final `merci.helen.execution.v1` diagnostic line on completion
 The repository ships a self-contained Marcellus evidence tree so `validate` and
 site tests work standalone without a Lupum checkout.
 
+### The Four `LupumLabs` Public Monorepos
+
+| Repository | License | Scope |
+| :--- | :--- | :--- |
+| [**`LupumLabs/merci`**](https://github.com/LupumLabs/merci) (this repo) | `AGPL-3.0-only` | Proof-oriented CI, review gates, and remote execution (`merci`, `helen`, `halina`). |
+| [**`LupumLabs/lupum`**](https://github.com/LupumLabs/lupum) | `MIT OR Apache-2.0` | Permissive core: 4-crate SDK/gateway (`lupum`, `lupum-plugin`, `maximum`, `maximus`, `lupi`), CRDT/messaging (`rhapsody`, `rhapsode`, `fora`), and foundational kernels (`wolves`, `beowulf`, `minerva`, `cubical`, `lupo`, `hce`, `anna`, `plethos`, `titania`, `wolfgang-mcp*`). |
+| [**`LupumLabs/marcellus`**](https://github.com/LupumLabs/marcellus) | `AGPL-3.0-only` | Scientific solvers, RLVR environments, ML, and simulation rendering (`max`, `navier`, `stokes`, `mhd`, `fusion`, `helena`, `chiaroscuro`). |
+| [**`LupumLabs/wolfgang`**](https://github.com/LupumLabs/wolfgang) | `AGPL-3.0-only` | IDE, ops-oriented agent runtime, display/conversion, editing, and coordination (`wolfgang`, `luff`, `polis`, `ethos`, `kalos`, `kalos-display`, alongside permissive `ethica`). |
+
 ---
 
 ## Development & Formal Experiments
@@ -384,4 +399,4 @@ and what checker records can (and cannot) establish.
 
 MerCI is licensed under [GNU AGPL version 3 only](LICENSE).
 
-Commercial dual-licensing is available—contact **licensing@lupum.io**.
+Commercial dual-licensing is available; contact **licensing@lupum.io**.
