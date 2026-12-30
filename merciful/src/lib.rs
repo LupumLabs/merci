@@ -5,8 +5,8 @@
 //! of disconnected forests that the project manifest still relates via a claim
 //! premise, a component `uses` dependency, or a shared declaration name
 //! (*bridges*). Within each forest, it also reports *loose* top-level
-//! declarations—written declarations used by nothing and held by no claim's
-//! cone—along with the nearby claims they reach. Results are deterministic and
+//! declarations (written declarations used by nothing and held by no claim's
+//! cone), along with the nearby claims they reach. Results are deterministic and
 //! depend only on committed records.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
