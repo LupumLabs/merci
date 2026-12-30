@@ -339,15 +339,33 @@ fn static_site_has_zero_third_party_cdns_and_preserves_archival_theme_tokens() {
         "#202724",
         "#355f60",
         "#ad6b3e",
+        "#8d5127",
         "#121619",
         "#5da3a5",
         "#d28b58",
+        "font-synthesis: none",
+        "tabular-nums",
         "forced-colors: active",
         "prefers-reduced-motion: reduce",
     ] {
         assert!(css.contains(token), "style.css missing {token}");
     }
-    assert!(!css.contains("fonts.googleapis.com"));
+    for forbidden in [
+        "fonts.googleapis.com",
+        "Georgia",
+        "Helvetica Neue",
+        "Menlo",
+        "Consolas",
+        "SFMono-Regular",
+        "Palatino",
+        "Segoe UI",
+        "local(",
+    ] {
+        assert!(
+            !css.contains(forbidden),
+            "style.css must not contain {forbidden}"
+        );
+    }
 
     let js = &files
         .iter()
