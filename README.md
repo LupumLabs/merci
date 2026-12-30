@@ -1,4 +1,4 @@
-![MerCI](assets/banner.jpg)
+![MerCI](https://raw.githubusercontent.com/LupumLabs/merci/main/assets/banner.jpg)
 
 *Proof-oriented CI, project auditing, and verifiable evidence for Rust and Lean.*
 
@@ -401,6 +401,6 @@ and what checker records can (and cannot) establish.
 
 ## License & Commercial Licensing
 
-MerCI is licensed under [GNU AGPL version 3 only](LICENSE).
+MerCI is licensed under [GNU AGPL version 3 only](https://github.com/LupumLabs/merci/blob/main/LICENSE).
 
 Commercial dual-licensing is available; contact **licensing@lupum.io**.
