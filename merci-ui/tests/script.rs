@@ -232,3 +232,145 @@ assert.strictEqual(merciValidRun({ ...run(3), id: { toString: null } }), false);
         &marcellus_status(),
     );
 }
+
+#[test]
+fn theme_toggle_syncs_storage_cross_tab_and_survives_blocked_storage() {
+    node(
+        r##"
+const assert = require("node:assert");
+const vm = require("node:vm");
+const fs = require("node:fs");
+
+assert.strictEqual(merciResolveTheme("dark", false), "dark");
+assert.strictEqual(merciResolveTheme("light", true), "light");
+assert.strictEqual(merciResolveTheme(null, true), "dark");
+assert.strictEqual(merciResolveTheme(null, false), "light");
+assert.strictEqual(merciResolveTheme("bogus", true), "dark");
+
+const scriptSrc = fs.readFileSync(0, "utf8");
+
+function runThemeHarness({ initialStored = null, prefersDark = false, throwStorage = false }) {
+  const attrs = new Map();
+  const root = {
+    style: { setProperty() {} },
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    setAttribute: (k, v) => { attrs.set(k, String(v)); },
+    removeAttribute: (k) => { attrs.delete(k); },
+  };
+  let metaContent = "#f4f1e9";
+  const meta = {
+    get content() { return metaContent; },
+    setAttribute: (k, v) => { if (k === "content") metaContent = String(v); },
+  };
+  const btnAttrs = new Map();
+  const btnListeners = new Map();
+  const btn = {
+    hidden: true,
+    textContent: "Dark",
+    setAttribute: (k, v) => { btnAttrs.set(k, String(v)); },
+    getAttribute: (k) => btnAttrs.get(k) ?? null,
+    addEventListener: (t, fn) => {
+      if (!btnListeners.has(t)) btnListeners.set(t, []);
+      btnListeners.get(t).push(fn);
+    },
+    click() {
+      for (const fn of btnListeners.get("click") ?? []) fn();
+    },
+  };
+  const winListeners = new Map();
+  const store = new Map();
+  if (initialStored !== null) store.set("lupum.theme", initialStored);
+  const storage = throwStorage
+    ? {
+        getItem() { throw new Error("SecurityError"); },
+        setItem() { throw new Error("SecurityError"); },
+      }
+    : {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+      };
+  const mqListeners = [];
+  const mq = {
+    matches: prefersDark,
+    addEventListener: (t, fn) => { if (t === "change") mqListeners.push(fn); },
+  };
+  const doc = {
+    documentElement: root,
+    getElementById: (id) => (id === "theme-toggle" ? btn : null),
+    querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? meta : null),
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  };
+  const win = {
+    matchMedia: () => mq,
+    addEventListener: (t, fn) => {
+      if (!winListeners.has(t)) winListeners.set(t, []);
+      winListeners.get(t).push(fn);
+    },
+    dispatchStorage(key, newValue) {
+      for (const fn of winListeners.get("storage") ?? []) fn({ key, newValue });
+    },
+  };
+  const ctx = vm.createContext({
+    document: doc,
+    window: win,
+    localStorage: storage,
+    location: { hash: "" },
+    Set,
+    Map,
+    Array,
+    Object,
+    String,
+    Boolean,
+    Number,
+    BigInt,
+    RegExp,
+    Error,
+    JSON,
+    Promise,
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(scriptSrc, ctx, { filename: "merci.js" });
+  return { root, meta, btn, store, win, mq, mqListeners };
+}
+
+// 1. Standalone OS dark fallback (no stored preference).
+const standaloneDark = runThemeHarness({ initialStored: null, prefersDark: true });
+assert.strictEqual(standaloneDark.btn.hidden, false);
+assert.strictEqual(standaloneDark.btn.textContent, "Light");
+assert.strictEqual(standaloneDark.btn.getAttribute("aria-pressed"), "true");
+assert.strictEqual(standaloneDark.meta.content, "#121619");
+assert.strictEqual(standaloneDark.root.getAttribute("data-theme"), null);
+
+// Click switches to explicit light and persists `lupum.theme`.
+standaloneDark.btn.click();
+assert.strictEqual(standaloneDark.root.getAttribute("data-theme"), "light");
+assert.strictEqual(standaloneDark.store.get("lupum.theme"), "light");
+assert.strictEqual(standaloneDark.btn.textContent, "Dark");
+assert.strictEqual(standaloneDark.btn.getAttribute("aria-pressed"), "false");
+assert.strictEqual(standaloneDark.meta.content, "#f4f1e9");
+
+// Cross-tab storage event switches to dark without touching storage.
+standaloneDark.win.dispatchStorage("lupum.theme", "dark");
+assert.strictEqual(standaloneDark.root.getAttribute("data-theme"), "dark");
+assert.strictEqual(standaloneDark.btn.textContent, "Light");
+assert.strictEqual(standaloneDark.meta.content, "#121619");
+assert.strictEqual(standaloneDark.store.get("lupum.theme"), "light");
+
+// 2. Stored dark preference applies immediately even when OS prefers light.
+const storedDark = runThemeHarness({ initialStored: "dark", prefersDark: false });
+assert.strictEqual(storedDark.root.getAttribute("data-theme"), "dark");
+assert.strictEqual(storedDark.btn.textContent, "Light");
+assert.strictEqual(storedDark.meta.content, "#121619");
+
+// 3. Blocked localStorage never throws and toggle still updates DOM.
+const blocked = runThemeHarness({ throwStorage: true, prefersDark: false });
+assert.strictEqual(blocked.btn.textContent, "Dark");
+blocked.btn.click();
+assert.strictEqual(blocked.root.getAttribute("data-theme"), "dark");
+assert.strictEqual(blocked.btn.textContent, "Light");
+assert.strictEqual(blocked.meta.content, "#121619");
+"##,
+        SCRIPT,
+    );
+}

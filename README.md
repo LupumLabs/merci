@@ -1,9 +1,13 @@
-![MerCI](assets/banner.jpg)
+![MerCI](https://raw.githubusercontent.com/LupumLabs/merci/main/assets/banner.jpg)
 
 *Proof-oriented CI, project auditing, and verifiable evidence for Rust and Lean.*
 
 Continuous integration built for software whose guarantees are mathematical,
 not just tested.
+
+> **Standalone Use & Dependencies (`std`, `#![forbid(unsafe_code)]`, `AGPL-3.0-only`):**
+> Use `merci` standalone via `cargo install merci` for declarative verification suites, static Lean 4 import-boundary audits, and RFC 9162 receipt ledgers.
+> Workspace crates: `merci` (CLI runner), `mercies` (static Lean 4 workspace/trust auditor), `merciful` (proof-graph gap analyzer), `merciless` (claim-cone/sorry auditor), and `merci-ui` (static assurance pages); permissive sibling dependencies: `titania` (RFC 8785 canonical JSON and RFC 9162 Merkle trees) and `wills` (claim reliance and staleness evaluator).
 
 ---
 
@@ -367,10 +371,10 @@ site tests work standalone without a Lupum checkout.
 
 | Repository | License | Scope |
 | :--- | :--- | :--- |
-| [**`LupumLabs/merci`**](https://github.com/LupumLabs/merci) (this repo) | `AGPL-3.0-only` | Proof-oriented CI, review gates, and remote execution (`merci`, `helen`, `halina`). |
-| [**`LupumLabs/lupum`**](https://github.com/LupumLabs/lupum) | `MIT OR Apache-2.0` | Permissive core: 4-crate SDK/gateway (`lupum`, `lupum-plugin`, `maximum`, `maximus`, `lupi`), CRDT/messaging (`rhapsody`, `rhapsode`, `fora`), and foundational kernels (`wolves`, `beowulf`, `minerva`, `cubical`, `lupo`, `hce`, `anna`, `plethos`, `titania`, `wolfgang-mcp*`). |
+| [**`LupumLabs/merci`**](https://github.com/LupumLabs/merci) (this repo) | `AGPL-3.0-only` | Proof-oriented CI, RFC 9162 receipt ledgers, and Lean graph tools (`merci`, `mercies`, `merciful`, `merciless`, `merci-ui`). |
+| [**`LupumLabs/lupum`**](https://github.com/LupumLabs/lupum) | `MIT OR Apache-2.0` | Permissive core: 5-crate SDK/gateway (`lupum`, `lupum-plugin`, `maximum`, `maximus`, `lupi`), CRDT/messaging (`rhapsody`, `rhapsode`, `fora`), and foundational kernels (`wolves`, `beowulf`, `minerva`, `cubical`, `dogfood`, `lupo`, `hce`, `anna`, `plethos`, `titania`, `wolfgang-mcp*`). |
 | [**`LupumLabs/marcellus`**](https://github.com/LupumLabs/marcellus) | `AGPL-3.0-only` | Scientific solvers, RLVR environments, ML, and simulation rendering (`max`, `navier`, `stokes`, `mhd`, `fusion`, `helena`, `chiaroscuro`). |
-| [**`LupumLabs/wolfgang`**](https://github.com/LupumLabs/wolfgang) | `AGPL-3.0-only` | IDE, ops-oriented agent runtime, display/conversion, editing, and coordination (`wolfgang`, `luff`, `polis`, `ethos`, `kalos`, `kalos-display`, alongside permissive `ethica`). |
+| [**`LupumLabs/wolfgang`**](https://github.com/LupumLabs/wolfgang) | `AGPL-3.0-only` | Aristotelian ethics/policy runtime and document/media conversion (`ethos`, `kalos`, `kalos-display`, alongside permissive `ethica`). |
 
 ---
 
@@ -397,6 +401,6 @@ and what checker records can (and cannot) establish.
 
 ## License & Commercial Licensing
 
-MerCI is licensed under [GNU AGPL version 3 only](LICENSE).
+MerCI is licensed under [GNU AGPL version 3 only](https://github.com/LupumLabs/merci/blob/main/LICENSE).
 
 Commercial dual-licensing is available; contact **licensing@lupum.io**.

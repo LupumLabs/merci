@@ -305,3 +305,81 @@ fn the_page_shows_what_claims_rest_on_and_what_nothing_does() {
         serde_json::json!(["Demo.spare"])
     );
 }
+
+#[test]
+fn static_site_has_zero_third_party_cdns_and_preserves_archival_theme_tokens() {
+    let project = project();
+    let observed = observed(&project);
+    let records = all_pass(&project, &observed);
+    let evaluator = Evaluator::new(&project, &records, &observed, Target::default());
+    let files = render(&[Page {
+        evaluator: &evaluator,
+        moved: None,
+    }]);
+
+    let html = &files
+        .iter()
+        .find(|(path, _)| path.as_str() == "index.html")
+        .unwrap()
+        .1;
+    assert!(!html.contains("fonts.googleapis.com"));
+    assert!(!html.contains("fonts.gstatic.com"));
+    assert!(!html.contains("lupum.io"));
+    assert!(html.contains("<meta name=\"theme-color\" content=\"#f4f1e9\">"));
+    assert!(html.contains("localStorage.getItem('lupum.theme')"));
+    assert!(html.contains("id=\"theme-toggle\""));
+
+    let css = &files
+        .iter()
+        .find(|(path, _)| path.as_str() == "style.css")
+        .unwrap()
+        .1;
+    for token in [
+        "#f4f1e9",
+        "#202724",
+        "#355f60",
+        "#ad6b3e",
+        "#8d5127",
+        "#121619",
+        "#5da3a5",
+        "#d28b58",
+        "font-synthesis: none",
+        "tabular-nums",
+        "forced-colors: active",
+        "prefers-reduced-motion: reduce",
+    ] {
+        assert!(css.contains(token), "style.css missing {token}");
+    }
+    for forbidden in [
+        "fonts.googleapis.com",
+        "Georgia",
+        "Helvetica Neue",
+        "Menlo",
+        "Consolas",
+        "SFMono-Regular",
+        "Palatino",
+        "Segoe UI",
+        "local(",
+    ] {
+        assert!(
+            !css.contains(forbidden),
+            "style.css must not contain {forbidden}"
+        );
+    }
+
+    let js = &files
+        .iter()
+        .find(|(path, _)| path.as_str() == "merci.js")
+        .unwrap()
+        .1;
+    for sink in [
+        "innerHTML",
+        "outerHTML",
+        "eval(",
+        "new Function",
+        "document.write",
+    ] {
+        assert!(!js.contains(sink), "merci.js must not contain {sink}");
+    }
+    assert!(!js.contains("lupum.io"));
+}

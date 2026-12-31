@@ -56,8 +56,7 @@ pub fn escape(text: &str) -> String {
 
 const STYLE: &str = include_str!("style.css");
 const SCRIPT: &str = include_str!("merci.js");
-/// Both faces; every use falls back to system fonts if this does not load.
-const FONTS: &str = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap";
+const THEME_BOOT_SCRIPT: &str = "(function(){try{var k=localStorage.getItem('lupum.theme');var d=k==='dark'||(k!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(k==='dark'||k==='light'){document.documentElement.setAttribute('data-theme',k);}if(d){var m=document.querySelector('meta[name=\"theme-color\"]');if(m)m.setAttribute('content','#121619');}}catch(e){}})();";
 
 fn path(text: &str) -> RelPath {
     RelPath::new(text).expect("site paths are relative")
@@ -122,20 +121,21 @@ fn frame_with_main_attrs(
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\
+         <meta name=\"theme-color\" content=\"#f4f1e9\">\n\
          <title>{title}</title>\n\
-         <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\
-         <link rel=\"stylesheet\" href=\"{fonts}\">\n\
+         <script>{THEME_BOOT_SCRIPT}</script>\n\
          <link rel=\"stylesheet\" href=\"{up}style.css\">\n\
          <script src=\"{up}merci.js\" defer></script>\n</head>\n<body>\n\
          <header class=\"top\" id=\"top\"><div class=\"bar\">\
          <nav class=\"crumbs\" aria-label=\"Location\"><a class=\"home\" href=\"{up}index.html\">merci</a>{crumbs}</nav>\
          <input class=\"search\" id=\"q\" type=\"search\" placeholder=\"Search ids, theorems, files\" \
          aria-label=\"Search this page\" autocomplete=\"off\" spellcheck=\"false\" hidden>\
-         <span class=\"found\" id=\"found\" aria-live=\"polite\"></span></div>\n\
+         <span class=\"found\" id=\"found\" aria-live=\"polite\"></span>\
+         <button type=\"button\" class=\"theme-toggle\" id=\"theme-toggle\" data-theme-toggle \
+         aria-pressed=\"false\" aria-label=\"Switch to dark theme\" hidden>Dark</button></div>\n\
          <nav class=\"status\" aria-label=\"Standing\">{status}</nav></header>\n\
          <main{main_attrs}>\n{body}</main>\n</body>\n</html>\n",
         title = escape(title),
-        fonts = escape(FONTS),
     )
 }
 

@@ -2077,6 +2077,15 @@ function merciStore(storage) {
 // tabs: each change reads a whole list and writes it back, so two at once
 // would lose one. `locks` is `navigator.locks`; without Web Locks the change
 // runs directly.
+const MERCI_THEME_KEY = "lupum.theme";
+const MERCI_THEME_COLOR_LIGHT = "#f4f1e9";
+const MERCI_THEME_COLOR_DARK = "#121619";
+
+function merciResolveTheme(stored, prefersDark) {
+  if (stored === "dark" || stored === "light") return stored;
+  return prefersDark ? "dark" : "light";
+}
+
 function merciLocked(locks, change) {
   return locks && typeof locks.request === "function"
     ? locks.request("merci/v1", { mode: "exclusive" }, change)
@@ -2086,6 +2095,103 @@ function merciLocked(locks, change) {
 (() => {
   "use strict";
   if (typeof document === "undefined") return;
+
+  function initTheme() {
+    const root = document.documentElement;
+    const canAttr =
+      root &&
+      typeof root.getAttribute === "function" &&
+      typeof root.setAttribute === "function" &&
+      typeof root.removeAttribute === "function";
+    const mq =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : null;
+    const readStored = () => {
+      try {
+        if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+          const v = localStorage.getItem(MERCI_THEME_KEY);
+          return v === "dark" || v === "light" ? v : null;
+        }
+      } catch {
+        // Ignore blocked storage in restricted browser contexts.
+      }
+      return null;
+    };
+    const effective = () => {
+      const explicit = canAttr ? root.getAttribute("data-theme") : null;
+      const stored = explicit === "dark" || explicit === "light" ? explicit : readStored();
+      return merciResolveTheme(stored, Boolean(mq && mq.matches));
+    };
+    const btn =
+      typeof document.getElementById === "function"
+        ? document.getElementById("theme-toggle")
+        : null;
+    const syncChrome = (theme) => {
+      const isDark = theme === "dark";
+      const meta =
+        typeof document.querySelector === "function"
+          ? document.querySelector('meta[name="theme-color"]')
+          : null;
+      if (meta && typeof meta.setAttribute === "function") {
+        meta.setAttribute("content", isDark ? MERCI_THEME_COLOR_DARK : MERCI_THEME_COLOR_LIGHT);
+      }
+      if (btn) {
+        btn.hidden = false;
+        btn.textContent = isDark ? "Light" : "Dark";
+        if (typeof btn.setAttribute === "function") {
+          btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+          btn.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+        }
+      }
+    };
+    const applyTheme = (theme, persist) => {
+      if (canAttr) {
+        if (theme === "dark" || theme === "light") {
+          root.setAttribute("data-theme", theme);
+        } else {
+          root.removeAttribute("data-theme");
+        }
+      }
+      if (persist && (theme === "dark" || theme === "light")) {
+        try {
+          if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
+            localStorage.setItem(MERCI_THEME_KEY, theme);
+          }
+        } catch {
+          // Ignore blocked storage in restricted browser contexts.
+        }
+      }
+      syncChrome(theme === "dark" || theme === "light" ? theme : effective());
+    };
+
+    const initialStored = readStored();
+    if (initialStored && canAttr) root.setAttribute("data-theme", initialStored);
+    syncChrome(effective());
+
+    if (btn && typeof btn.addEventListener === "function") {
+      btn.addEventListener("click", () => {
+        applyTheme(effective() === "dark" ? "light" : "dark", true);
+      });
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("storage", (ev) => {
+        if (ev && ev.key === MERCI_THEME_KEY) {
+          applyTheme(
+            ev.newValue === "dark" || ev.newValue === "light" ? ev.newValue : null,
+            false
+          );
+        }
+      });
+    }
+    if (mq && typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", () => {
+        if (!readStored()) syncChrome(effective());
+      });
+    }
+  }
+  initTheme();
+
   const input = document.getElementById("q");
   if (!input) return;
   input.hidden = false;
